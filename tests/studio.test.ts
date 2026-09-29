@@ -3,7 +3,7 @@ import marafet from "../tenants/marafet45/studio.ts";
 import { brandContrastIssues, contrastRatio, studioSchema } from "../supabase/functions/_shared/core/studioSchema.ts";
 import { canClientCancel, createBookingSchema, formatDuration, formatPrice, normalizePhone } from "../supabase/functions/_shared/core/booking.ts";
 
-const nb = (s: string) => s.replace(/ /g, " ");
+const nb = (s: string) => s.replace(/\s/g, " ");
 
 describe("настройки студии", () => {
   it("МАРАФЕТ_45 проходит схему и помечен как образец", () => {

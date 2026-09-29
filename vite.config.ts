@@ -8,8 +8,8 @@ export default defineConfig({
   resolve: {
     alias: { "@core": fileURLToPath(new URL("./supabase/functions/_shared/core", import.meta.url)) },
   },
-  server: { port: 5180, strictPort: true },
-  preview: { port: 5181, strictPort: true },
+  server: { host: "127.0.0.1", port: 5180, strictPort: true },
+  preview: { host: "127.0.0.1", port: 5181, strictPort: true },
   plugins: [
     react(),
     tenantPwa(),

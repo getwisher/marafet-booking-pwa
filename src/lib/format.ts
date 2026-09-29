@@ -1,8 +1,10 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { ru } from "date-fns/locale";
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export function fmtDateLong(iso: string, tz: string): string {
-  return formatInTimeZone(new Date(iso), tz, "EEEE, d MMMM", { locale: ru });
+  return cap(formatInTimeZone(new Date(iso), tz, "EEEE, d MMMM", { locale: ru }));
 }
 export function fmtTime(iso: string, tz: string): string {
   return formatInTimeZone(new Date(iso), tz, "HH:mm");
@@ -27,7 +29,7 @@ export function dayParts(date: string): { weekday: string; day: string; month: s
 }
 
 export function fmtDayTitle(date: string): string {
-  return formatInTimeZone(utcNoon(date), "UTC", "EEEE, d MMMM", { locale: ru });
+  return cap(formatInTimeZone(utcNoon(date), "UTC", "EEEE, d MMMM", { locale: ru }));
 }
 
 export function plural(n: number, one: string, few: string, many: string): string {

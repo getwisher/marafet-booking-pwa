@@ -1,0 +1,234 @@
+import { useState } from "react";
+import { brandContrastIssues, WEEKDAYS, type Box, type StudioEditable, type Weekday } from "@core/studioSchema.ts";
+import { useOwnerMutation } from "../../data/hooks.ts";
+import { api } from "../../data/index.ts";
+import { useStudioCtx } from "../../components/StudioLayout.tsx";
+import { Field } from "../../components/ui.tsx";
+
+const DAY: Record<Weekday, string> = { mon: "Пн", tue: "Вт", wed: "Ср", thu: "Чт", fri: "Пт", sat: "Сб", sun: "Вс" };
+const COLOR_LABEL: Record<string, string> = {
+  bg: "Фон",
+  surface: "Карточки",
+  surfaceRaised: "Карточки (выше)",
+  border: "Линии",
+  text: "Текст",
+  textMuted: "Вторичный текст",
+  primary: "Основная кнопка",
+  primaryHover: "Кнопка при наведении",
+  onPrimary: "Надпись на кнопке",
+  accent: "Акцент",
+};
+
+export function StudioTab() {
+  const { studio } = useStudioCtx();
+  const [d, setD] = useState<StudioEditable>({
+    name: studio.name,
+    shortName: studio.shortName,
+    tagline: studio.tagline,
+    description: studio.description,
+    address: studio.address,
+    contacts: studio.contacts,
+    brand: studio.brand,
+    infoCards: studio.infoCards,
+    schedule: studio.schedule,
+    booking: studio.booking,
+  });
+  const [boxes, setBoxes] = useState<Box[]>(studio.boxes);
+  const [closed, setClosed] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = useOwnerMutation(studio.slug, () => api.updateStudio(studio.slug, d));
+  const saveBoxes = useOwnerMutation(studio.slug, () => api.saveBoxes(studio.slug, boxes));
+  const upload = useOwnerMutation(studio.slug, (v: { kind: "logo" | "heroPhoto"; file: File }) => api.uploadBrandImage(studio.slug, v.kind, v.file));
+  const issues = brandContrastIssues(d.brand);
+  const report = { onSuccess: () => setMsg({ ok: true, text: "Сохранено." }), onError: (e: Error) => setMsg({ ok: false, text: e.message }) };
+
+  const setWeek = (day: Weekday, v: { open: string; close: string } | null) =>
+    setD((x) => ({ ...x, schedule: { ...x.schedule, week: { ...x.schedule.week, [day]: v } } }));
+
+  return (
+    <div style={{ display: "grid", gap: 24, maxWidth: 820 }}>
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Основное</h2>
+        <Field id="st-name" label="Название">
+          <input id="st-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+        </Field>
+        <Field id="st-tagline" label="Коротко (под названием)">
+          <input id="st-tagline" value={d.tagline} onChange={(e) => setD({ ...d, tagline: e.target.value })} />
+        </Field>
+        <Field id="st-desc" label="Описание на главной">
+          <textarea id="st-desc" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
+        </Field>
+        <Field id="st-address" label="Адрес">
+          <input id="st-address" value={d.address} onChange={(e) => setD({ ...d, address: e.target.value })} />
+        </Field>
+        <div className="inline-form">
+          <Field id="st-phone" label="Телефон (как показывать)">
+            <input id="st-phone" value={d.contacts.phoneDisplay} onChange={(e) => setD({ ...d, contacts: { ...d.contacts, phoneDisplay: e.target.value } })} />
+          </Field>
+          <Field id="st-phone164" label="Телефон для звонка" hint="+79990000000">
+            <input id="st-phone164" value={d.contacts.phoneE164} onChange={(e) => setD({ ...d, contacts: { ...d.contacts, phoneE164: e.target.value } })} />
+          </Field>
+        </div>
+        <Field id="st-vk" label="Ссылка VK">
+          <input id="st-vk" value={d.contacts.vk ?? ""} onChange={(e) => setD({ ...d, contacts: { ...d.contacts, vk: e.target.value || undefined } })} />
+        </Field>
+      </section>
+
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Часы работы и выходные</h2>
+        {WEEKDAYS.map((day) => {
+          const h = d.schedule.week[day];
+          return (
+            <div key={day} className="inline-form" style={{ alignItems: "center" }}>
+              <strong style={{ width: 32 }}>{DAY[day]}</strong>
+              <label className="check">
+                <input type="checkbox" checked={!!h} onChange={(e) => setWeek(day, e.target.checked ? { open: "10:00", close: "20:00" } : null)} /> работаем
+              </label>
+              {h && (
+                <>
+                  <input aria-label={`${DAY[day]} открытие`} type="time" value={h.open} onChange={(e) => setWeek(day, { ...h, open: e.target.value })} style={{ minHeight: 44 }} />
+                  <input aria-label={`${DAY[day]} закрытие`} type="time" value={h.close} onChange={(e) => setWeek(day, { ...h, close: e.target.value })} style={{ minHeight: 44 }} />
+                </>
+              )}
+            </div>
+          );
+        })}
+        <div className="inline-form">
+          <Field id="st-closed" label="Разовый выходной">
+            <input id="st-closed" type="date" value={closed} onChange={(e) => setClosed(e.target.value)} />
+          </Field>
+          <button
+            className="btn btn-secondary btn-sm"
+            disabled={!closed}
+            onClick={() => {
+              setD({ ...d, schedule: { ...d.schedule, closedDates: [...new Set([...d.schedule.closedDates, closed])].sort() } });
+              setClosed("");
+            }}
+          >
+            Добавить
+          </button>
+        </div>
+        <div className="chip-row">
+          {d.schedule.closedDates.map((c) => (
+            <button
+              key={c}
+              className="chip"
+              onClick={() => setD({ ...d, schedule: { ...d.schedule, closedDates: d.schedule.closedDates.filter((x) => x !== c) } })}
+              aria-label={`Убрать выходной ${c}`}
+            >
+              {c} ✕
+            </button>
+          ))}
+        </div>
+        <div className="inline-form">
+          <Field id="st-buffer" label="Подготовка между машинами, мин">
+            <input
+              id="st-buffer"
+              inputMode="numeric"
+              value={d.booking.bufferMinutes}
+              onChange={(e) => setD({ ...d, booking: { ...d.booking, bufferMinutes: Number(e.target.value.replace(/\D/g, "")) || 0 } })}
+            />
+          </Field>
+          <Field id="st-cancel" label="Отмена онлайн не позже, ч">
+            <input
+              id="st-cancel"
+              inputMode="numeric"
+              value={d.booking.cancelUntilHours}
+              onChange={(e) => setD({ ...d, booking: { ...d.booking, cancelUntilHours: Number(e.target.value.replace(/\D/g, "")) || 0 } })}
+            />
+          </Field>
+        </div>
+      </section>
+
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Три карточки на главной</h2>
+        {d.infoCards.map((c, i) => (
+          <div key={i} className="form-grid">
+            <Field id={`st-card-${i}`} label={`Карточка ${i + 1}: заголовок`}>
+              <input
+                id={`st-card-${i}`}
+                value={c.title}
+                onChange={(e) => setD({ ...d, infoCards: d.infoCards.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })}
+              />
+            </Field>
+            <Field id={`st-cardt-${i}`} label="Текст">
+              <textarea
+                id={`st-cardt-${i}`}
+                value={c.text}
+                onChange={(e) => setD({ ...d, infoCards: d.infoCards.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })}
+              />
+            </Field>
+          </div>
+        ))}
+      </section>
+
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Фирменный стиль</h2>
+        <div className="color-row">
+          {Object.entries(d.brand.colors).map(([k, v]) => (
+            <Field key={k} id={`st-color-${k}`} label={COLOR_LABEL[k] ?? k}>
+              <input
+                id={`st-color-${k}`}
+                type="color"
+                value={v}
+                onChange={(e) => setD({ ...d, brand: { ...d.brand, colors: { ...d.brand.colors, [k]: e.target.value } } })}
+              />
+            </Field>
+          ))}
+        </div>
+        {issues.length > 0 && (
+          <div className="alert alert-error" role="alert">
+            Текст будет плохо читаться (нужно не меньше 4.5:1):
+            <ul>
+              {issues.map((i) => (
+                <li key={i}>{i}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="inline-form">
+          <Field id="st-logo" label="Логотип (квадратный)">
+            <input id="st-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files?.[0] && upload.mutate({ kind: "logo", file: e.target.files[0] }, report)} />
+          </Field>
+          <Field id="st-hero" label="Главное фото">
+            <input id="st-hero" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files?.[0] && upload.mutate({ kind: "heroPhoto", file: e.target.files[0] }, report)} />
+          </Field>
+        </div>
+      </section>
+
+      <div className="btn-row">
+        <button className="btn btn-primary" disabled={save.isPending || issues.length > 0} onClick={() => save.mutate(undefined, report)}>
+          {save.isPending ? "Сохраняем…" : "Сохранить настройки"}
+        </button>
+      </div>
+
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Боксы</h2>
+        {boxes.map((b, i) => (
+          <div key={b.id} className="inline-form" style={{ alignItems: "center" }}>
+            <Field id={`box-${i}`} label="Название">
+              <input id={`box-${i}`} value={b.name} onChange={(e) => setBoxes(boxes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+            </Field>
+            <label className="check">
+              <input type="checkbox" checked={b.active} onChange={(e) => setBoxes(boxes.map((x, j) => (j === i ? { ...x, active: e.target.checked } : x)))} /> работает
+            </label>
+          </div>
+        ))}
+        <div className="btn-row">
+          <button className="btn btn-secondary btn-sm" onClick={() => setBoxes([...boxes, { id: `box-${Date.now().toString(36)}`, name: `Бокс ${boxes.length + 1}`, active: true }])}>
+            Добавить бокс
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={() => saveBoxes.mutate(undefined, report)} disabled={saveBoxes.isPending}>
+            Сохранить боксы
+          </button>
+        </div>
+      </section>
+
+      {msg && (
+        <div className={`alert ${msg.ok ? "alert-ok" : "alert-error"}`} role="status">
+          {msg.text}
+        </div>
+      )}
+    </div>
+  );
+}

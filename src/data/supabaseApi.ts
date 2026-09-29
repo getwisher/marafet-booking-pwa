@@ -33,7 +33,7 @@ function sb(): SupabaseClient {
   return client;
 }
 
-async function invoke<T>(name: string, body: unknown): Promise<T> {
+async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await sb().functions.invoke(name, { body });
   if (error) {
     if (error instanceof FunctionsHttpError) {
@@ -126,7 +126,7 @@ export const supabaseApi: DataApi = {
   },
 
   async createBooking(slug, input) {
-    return (await invoke<{ booking: BookingPublic }>("book", { ...input, studioSlug: slug })).booking;
+    return (await invoke<{ booking: BookingPublic }>("book", { ...input, studioSlug: slug } as Record<string, unknown>)).booking;
   },
 
   async getMyBooking(slug, id, token) {

@@ -1265,3 +1265,29 @@ p {
   border-color: #33363b;
   --radius-lg: 10px;
 }
+
+/* телефон: кнопка «Записаться» на фото видна на первом экране над нижней панелью */
+@media (max-width: 699px) {
+  .hero {
+    min-height: 0;
+  }
+  .hero-content {
+    padding-top: 150px;
+    padding-bottom: 20px;
+    gap: 12px;
+  }
+  .hero .hero-logo {
+    display: none;
+  }
+  .hero-lead {
+    font-size: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .topbar-cta {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+}

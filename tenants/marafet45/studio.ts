@@ -12,7 +12,7 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 export default defineStudio({
   slug: "marafet45",
   status: "sample",
-  sampleNote: "Образец: график, число боксов и длительность работ типовые — студия их ещё не подтвердила.",
+  sampleNote: "График, число боксов и длительность работ типовые — студия их ещё не подтвердила.",
   name: "МАРАФЕТ_45",
   shortName: "Марафет",
   tagline: "Автостилистика: химчистка, тонировка, шумоизоляция",

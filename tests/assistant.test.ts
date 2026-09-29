@@ -13,7 +13,7 @@ import {
 import { findNearestSlots, zonedInstant } from "../supabase/functions/_shared/core/slots.ts";
 import type { BookingFull, Payment } from "../supabase/functions/_shared/core/booking.ts";
 
-const nb = (s: string) => s.replace(/ /g, " ");
+const nb = (s: string) => s.replace(/\s/g, " ");
 const studio = studioSchema.parse(marafet);
 const now = zonedInstant("2026-10-05", "08:00", studio.timezone);
 const ctx: ClientToolContext = {
