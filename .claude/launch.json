@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cloud",
+      "runtimeExecutable": "npx.cmd",
+      "runtimeArgs": ["vite", "--mode", "supabase", "--port", "5183", "--host", "127.0.0.1"],
+      "port": 5183
+    }
+  ]
+}

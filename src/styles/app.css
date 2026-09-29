@@ -281,6 +281,9 @@ p {
   grid-template-columns: repeat(3, 1fr);
   padding: 6px;
   gap: 4px;
+  /* плотнее стекла на фото: где размытие слабое или программное (headless, слабые Android),
+     текст карточек под панелью не должен проступать между подписями */
+  background: color-mix(in srgb, var(--glass-tint), var(--bg) 75%);
 }
 .bottom-nav a {
   display: flex;

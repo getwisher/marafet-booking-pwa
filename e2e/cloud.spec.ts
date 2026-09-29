@@ -11,8 +11,13 @@ test.skip(!process.env.CLOUD, "только при CLOUD=1");
 
 test("облако: запись клиента → кабинет владельца видит её → отмена владельцем", async ({ page }) => {
   test.setTimeout(180_000);
+  const customer = `Облачный тест ${Date.now().toString(36)}`; // уникально: в облаке остаются записи прошлых прогонов
   await page.goto("/s/marafet45/");
   await expect(page.getByRole("heading", { level: 1, name: "МАРАФЕТ_45" })).toBeVisible({ timeout: 30_000 });
+  // фото и логотип идут из Supabase Storage (из РФ — несколько секунд): снимок только после их загрузки
+  for (const img of [page.locator(".hero-photo"), page.locator(".topbar-logo img")]) {
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 30_000 }).toBe(true);
+  }
   await page.screenshot({ path: "screenshots/06-cloud-home-mobile.png" });
 
   await page.goto("/s/marafet45/zapis");
@@ -24,7 +29,7 @@ test("облако: запись клиента → кабинет владел�
   const time = (await slot.locator(".t").textContent())!.trim();
   await slot.click();
   await page.getByRole("button", { name: new RegExp(`Дальше · ${time}`) }).click();
-  await page.getByLabel("Имя").fill("Облачный тест");
+  await page.getByLabel("Имя").fill(customer);
   await page.getByLabel("Телефон").fill("+7 900 111-22-33");
   await page.getByLabel("Автомобиль").fill("Lada Vesta");
   await page.getByRole("button", { name: "Подтвердить запись" }).dblclick();
@@ -40,11 +45,11 @@ test("облако: запись клиента → кабинет владел�
   await expect(page.getByText("Кабинет владельца")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Неделя" }).click();
   await expect(page.getByTestId("owner-booking").or(page.getByText("Записей нет.")).first()).toBeVisible({ timeout: 30_000 });
-  let item = page.getByTestId("owner-booking").filter({ hasText: "Облачный тест" });
+  let item = page.getByTestId("owner-booking").filter({ hasText: customer });
   for (let i = 0; i < 2 && (await item.count()) === 0; i++) {
     await page.getByRole("button", { name: "Вперёд" }).click();
     await expect(page.getByTestId("owner-booking").or(page.getByText("Записей нет.")).first()).toBeVisible({ timeout: 30_000 });
-    item = page.getByTestId("owner-booking").filter({ hasText: "Облачный тест" });
+    item = page.getByTestId("owner-booking").filter({ hasText: customer });
   }
   await expect(item).toHaveCount(1);
   await page.screenshot({ path: "screenshots/07-cloud-owner-mobile.png" });
