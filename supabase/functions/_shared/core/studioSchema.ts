@@ -125,6 +125,16 @@ export const studioSchema = z.object({
     mapUrl: z.url().optional(),
   }),
   brand: brandSchema,
+  /** реквизиты для политики конфиденциальности (оператор персональных данных — студия). Обязательны для status: ready */
+  legal: z
+    .object({
+      /** «ИП Иванов Иван Иванович» или «ООО „Марафет“» */
+      operator: z.string().min(5).max(200),
+      inn: z.string().regex(/^\d{10}(\d{2})?$/, "ИНН — 10 или 12 цифр"),
+      /** почта для запросов клиентов о их данных */
+      email: z.email(),
+    })
+    .optional(),
   infoCards: z.array(infoCardSchema).length(3),
   booking: z.object({
     slotStepMinutes: z.number().int().min(10).max(120),
@@ -167,6 +177,7 @@ export const studioEditableSchema = studioSchema.pick({
   address: true,
   contacts: true,
   brand: true,
+  legal: true,
   infoCards: true,
   schedule: true,
   booking: true,

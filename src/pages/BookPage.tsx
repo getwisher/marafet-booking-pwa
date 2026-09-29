@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { customerSchema, formatDuration, formatPrice } from "@core/booking.ts";
@@ -305,6 +305,13 @@ export function BookPage() {
                 </p>
               ))}
             </div>
+            <p className="small muted consent-note">
+              Нажимая «Подтвердить запись», вы соглашаетесь с{" "}
+              <Link to={`${base}/privacy`} target="_blank">
+                политикой обработки персональных данных
+              </Link>
+              .
+            </p>
             <div className="sticky-actions glass">
               <button className="btn btn-primary" type="submit" disabled={submitting} aria-busy={submitting}>
                 {submitting ? "Записываем…" : "Подтвердить запись"}

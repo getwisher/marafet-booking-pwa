@@ -72,6 +72,9 @@ async function check(slug: string): Promise<StudioConfig> {
   const ids = c.services.map((s) => s.id);
   if (new Set(ids).size !== ids.length) fail("повторяются id услуг");
   c.services.filter((s) => s.price.amount === 0).forEach((s) => warn(`«${s.name}»: цена 0 ₽`));
+  if (c.legal) ok(`реквизиты для политики: ${c.legal.operator}`);
+  else if (c.status === "ready") fail("status: ready требует legal (оператор, ИНН, почта) — без них нет политики конфиденциальности");
+  else warn("нет legal — в политике конфиденциальности стоят заглушки (для образца допустимо)");
   if (c.status === "sample") warn("status: sample — студия показывается как образец (график/боксы не подтверждены)");
   if (issues.length) process.exit(1);
   console.log("Готово: настройки в порядке.");

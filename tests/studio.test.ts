@@ -78,3 +78,19 @@ describe("ввод клиента", () => {
     expect(canClientCancel("done", start, new Date("2026-10-01T00:00:00Z"), 3)).toBe(false);
   });
 });
+
+describe("юридическое", () => {
+  it("образец закрыт от поисковиков, подтверждённая студия — нет", async () => {
+    const { headFor } = await import("../build/tenantPwa.ts");
+    const s = studioSchema.parse(marafet);
+    expect(headFor(s)).toContain('name="robots" content="noindex, nofollow"');
+    expect(headFor({ ...s, status: "ready" })).not.toContain("robots");
+  });
+
+  it("реквизиты: ИНН 10 или 12 цифр, почта обязательна", () => {
+    const legal = { operator: "ИП Иванов Иван Иванович", inn: "450100000000", email: "studio@example.ru" };
+    expect(studioSchema.parse({ ...marafet, legal }).legal?.inn).toBe("450100000000");
+    expect(studioSchema.safeParse({ ...marafet, legal: { ...legal, inn: "12345" } }).success).toBe(false);
+    expect(studioSchema.safeParse({ ...marafet, legal: { ...legal, email: "" } }).success).toBe(false);
+  });
+});

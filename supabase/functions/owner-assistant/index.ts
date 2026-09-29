@@ -11,6 +11,7 @@ import {
   type AssistantReply,
   type OwnerToolContext,
 } from "../_shared/core/assistant.ts";
+import { Pseudonyms, scrubPersonal } from "../_shared/core/privacy.ts";
 import { bookingFullFromRow, paymentFromRow, type BookingRow, type PaymentRow } from "../_shared/core/rows.ts";
 import { loadStudio, serviceClient, userClient } from "../_shared/server/db.ts";
 import { handler, HttpError, json, parseBody } from "../_shared/server/http.ts";
@@ -64,15 +65,22 @@ Deno.serve(
     if ((await tokensToday(db, studio.id)) >= LIMITS.dailyTokensPerStudio) return fallback("budget");
 
     try {
+      // имена клиентов уходят в модель только метками; история диалога уже содержит настоящие имена
+      // из прошлых ответов — метим их заново по записям за ±3 месяца
+      const pseudonyms = new Pseudonyms();
+      const around = (days: number) => new Date(ctx.now.getTime() + days * 864e5).toISOString();
+      const known = await db.from("bookings").select("customer_name").eq("studio_id", studio.id).gte("starts_at", around(-92)).lt("starts_at", around(92));
+      if (known.error) throw known.error;
+      for (const r of known.data ?? []) pseudonyms.alias(r.customer_name as string);
       const result = await runToolChat({
         system: ownerSystemPrompt(studio.config.name, tz, ctx.now),
-        messages: body.messages,
+        messages: body.messages.map((m) => ({ ...m, content: pseudonyms.hide(scrubPersonal(m.content)) })),
         tools: OWNER_TOOLS,
-        exec: (name, args) => runOwnerTool(name, args, ctx),
+        exec: (name, args) => runOwnerTool(name, args, { ...ctx, pseudonyms }),
       });
       await recordUsage(db, studio.id, "owner", key, result.tokens);
       if (!result.text) return fallback("error");
-      return json(req, { reply: { text: result.text, actions: [], suggestions: [], mode: "ai" } satisfies AssistantReply });
+      return json(req, { reply: { text: pseudonyms.restore(result.text), actions: [], suggestions: [], mode: "ai" } satisfies AssistantReply });
     } catch (e) {
       console.error("owner assistant llm error", e);
       return fallback("error");

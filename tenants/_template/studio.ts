@@ -43,6 +43,8 @@ export default defineStudio({
     logo: "logo.png",
     heroPhoto: "photos/hero.jpg",
   },
+  // Реквизиты для политики конфиденциальности — обязательны для status: "ready" (студия — оператор данных).
+  // legal: { operator: "ИП Иванов Иван Иванович", inn: "000000000000", email: "studio@example.ru" },
   infoCards: [
     { title: "TODO карточка 1", text: "Коротко о материалах или гарантии." },
     { title: "TODO карточка 2", text: "Как подготовить машину." },

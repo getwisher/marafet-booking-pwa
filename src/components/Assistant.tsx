@@ -151,6 +151,11 @@ export function AssistantChat({ mode, initialQuestion }: { mode: "client" | "own
           <PaperPlaneRight size={20} weight="bold" aria-hidden />
         </button>
       </form>
+      {mode === "client" && (
+        <p className="small muted" style={{ margin: 0, padding: "0 12px 10px" }}>
+          Не пишите сюда телефон и номер машины — для записи есть форма.
+        </p>
+      )}
     </>
   );
 }

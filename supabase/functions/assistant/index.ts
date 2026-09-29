@@ -14,6 +14,7 @@ import {
   type AssistantReply,
   type ClientToolContext,
 } from "../_shared/core/assistant.ts";
+import { scrubPersonal } from "../_shared/core/privacy.ts";
 import { findNearestSlots, nextDate, zonedInstant } from "../_shared/core/slots.ts";
 import { activeBoxIds, loadBusy, loadStudio, serviceClient, slotRules } from "../_shared/server/db.ts";
 import { clientKey, handler, HttpError, json, parseBody } from "../_shared/server/http.ts";
@@ -65,7 +66,8 @@ Deno.serve(
     try {
       const result = await runToolChat({
         system: clientSystemPrompt(c, now),
-        messages: body.messages,
+        // телефон/почту/госномер клиент мог написать в чат — в модель они не уходят
+        messages: body.messages.map((m) => ({ ...m, content: scrubPersonal(m.content) })),
         tools: CLIENT_TOOLS,
         exec: (name, args) => runClientTool(name, args, ctx),
       });

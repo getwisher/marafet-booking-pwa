@@ -692,6 +692,34 @@ p {
 
 /* ---------- запись ---------- */
 
+.consent-note {
+  margin: 12px 0 0;
+}
+.consent-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- документы (политика) ---------- */
+
+.prose {
+  max-width: 760px;
+  padding-bottom: 48px;
+}
+.prose h2 {
+  font-size: 20px;
+  margin: 28px 0 8px;
+}
+.prose p {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.prose a {
+  color: var(--accent);
+}
+
 .page-head {
   padding: 28px 0 8px;
   display: grid;

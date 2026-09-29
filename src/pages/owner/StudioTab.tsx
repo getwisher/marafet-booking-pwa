@@ -19,6 +19,8 @@ const COLOR_LABEL: Record<string, string> = {
   accent: "Акцент",
 };
 
+const legalOf = (d: StudioEditable) => d.legal ?? { operator: "", inn: "", email: "" };
+
 export function StudioTab() {
   const { studio } = useStudioCtx();
   const [d, setD] = useState<StudioEditable>({
@@ -29,6 +31,7 @@ export function StudioTab() {
     address: studio.address,
     contacts: studio.contacts,
     brand: studio.brand,
+    legal: studio.legal,
     infoCards: studio.infoCards,
     schedule: studio.schedule,
     booking: studio.booking,
@@ -36,7 +39,10 @@ export function StudioTab() {
   const [boxes, setBoxes] = useState<Box[]>(studio.boxes);
   const [closed, setClosed] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const save = useOwnerMutation(studio.slug, () => api.updateStudio(studio.slug, d));
+  // все три поля реквизитов пустые — значит реквизитов нет (образец), а не ошибка проверки
+  const save = useOwnerMutation(studio.slug, () =>
+    api.updateStudio(studio.slug, { ...d, legal: d.legal && Object.values(d.legal).some(Boolean) ? d.legal : undefined }),
+  );
   const saveBoxes = useOwnerMutation(studio.slug, () => api.saveBoxes(studio.slug, boxes));
   const upload = useOwnerMutation(studio.slug, (v: { kind: "logo" | "heroPhoto"; file: File }) => api.uploadBrandImage(studio.slug, v.kind, v.file));
   const issues = brandContrastIssues(d.brand);
@@ -72,6 +78,28 @@ export function StudioTab() {
         <Field id="st-vk" label="Ссылка VK">
           <input id="st-vk" value={d.contacts.vk ?? ""} onChange={(e) => setD({ ...d, contacts: { ...d.contacts, vk: e.target.value || undefined } })} />
         </Field>
+      </section>
+
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Реквизиты для политики конфиденциальности</h2>
+        <p className="small muted" style={{ margin: 0 }}>
+          Студия — оператор персональных данных клиентов. Реквизиты показываются в{" "}
+          <a href={`/s/${studio.slug}/privacy`} target="_blank" rel="noreferrer">
+            политике
+          </a>
+          , ссылка на неё — под кнопкой записи.
+        </p>
+        <Field id="st-operator" label="ИП или организация" hint="ИП Иванов Иван Иванович">
+          <input id="st-operator" value={d.legal?.operator ?? ""} onChange={(e) => setD({ ...d, legal: { ...legalOf(d), operator: e.target.value } })} />
+        </Field>
+        <div className="inline-form">
+          <Field id="st-inn" label="ИНН">
+            <input id="st-inn" inputMode="numeric" value={d.legal?.inn ?? ""} onChange={(e) => setD({ ...d, legal: { ...legalOf(d), inn: e.target.value.replace(/\D/g, "") } })} />
+          </Field>
+          <Field id="st-legal-email" label="Почта для запросов клиентов">
+            <input id="st-legal-email" type="email" value={d.legal?.email ?? ""} onChange={(e) => setD({ ...d, legal: { ...legalOf(d), email: e.target.value.trim() } })} />
+          </Field>
+        </div>
       </section>
 
       <section className="card form-grid">

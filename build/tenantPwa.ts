@@ -73,6 +73,8 @@ export function headFor(s: StudioConfig): string {
     `<meta name="mobile-web-app-capable" content="yes">`,
     `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`,
     `<meta name="apple-mobile-web-app-title" content="${escapeHtml(s.pwa.shortName)}">`,
+    // образец собран на фото и логотипе студии до договора — поисковикам его не показываем
+    ...(s.status === "sample" ? [`<meta name="robots" content="noindex, nofollow">`] : []),
   ].join("\n    ");
 }
 
@@ -81,8 +83,10 @@ export async function iconFor(s: StudioConfig, size: number): Promise<Buffer> {
   return sharp(src).resize(size, size, { fit: "contain", background: s.brand.colors.bg }).png().toBuffer();
 }
 
+// каталог всех студий — служебная страница, в поиск не нужна
 const DEFAULT_HEAD = `<title>Онлайн-запись в детейлинг-студии</title>
-    <meta name="theme-color" content="#111214">`;
+    <meta name="theme-color" content="#111214">
+    <meta name="robots" content="noindex, nofollow">`;
 
 export function tenantPwa(): Plugin {
   let tenants: StudioConfig[] = [];

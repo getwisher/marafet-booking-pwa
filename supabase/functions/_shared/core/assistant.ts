@@ -10,6 +10,7 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { ru } from "date-fns/locale";
 import { formatPrice, formatRub, STATUS_LABEL, type BookingFull, type Payment } from "./booking.ts";
+import { scrubPersonal, type Pseudonyms } from "./privacy.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "./slots.ts";
 import { WEEKDAYS, type Service, type StudioConfig } from "./studioSchema.ts";
 
@@ -50,6 +51,8 @@ export interface OwnerToolContext {
   now: Date;
   bookings(fromIso: string, toIso: string): Promise<BookingFull[]>;
   payments(fromIso: string, toIso: string): Promise<Payment[]>;
+  /** задано, когда ответ готовит внешняя модель: имена — метками, номера машин скрыты */
+  pseudonyms?: Pseudonyms;
 }
 
 // ---------- общее ----------
@@ -365,8 +368,8 @@ export async function runOwnerTool(name: string, args: Record<string, unknown>, 
       .map((x) => ({
         time: formatSlotHuman(x.start, ctx.timezone),
         service: x.serviceName,
-        car: x.car,
-        customer: x.customerName,
+        car: ctx.pseudonyms ? scrubPersonal(x.car) : x.car,
+        customer: ctx.pseudonyms ? ctx.pseudonyms.alias(x.customerName) : x.customerName,
         status: STATUS_LABEL[x.status],
         paid: x.paid - x.refunded,
       }));
@@ -383,6 +386,7 @@ export function ownerSystemPrompt(studioName: string, timezone: string, now: Dat
     "Все цифры бери ТОЛЬКО из инструментов bookings_for_period и stats_for_period. Ничего не придумывай.",
     "Ты только читаешь данные: не можешь создавать, менять или отменять записи и оплаты — если просят, объясни, где это сделать в кабинете.",
     "Если период непонятен — уточни.",
+    "Клиенты обозначены метками вида [К1] — пиши их ровно так, в квадратных скобках, без склонения и пояснений.",
   ].join("\n");
 }
 
