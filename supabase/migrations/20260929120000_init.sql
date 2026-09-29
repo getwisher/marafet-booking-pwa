@@ -127,7 +127,7 @@ create index payments_studio_created_idx on public.payments (studio_id, created_
 create table public.ai_usage (
   id bigint generated always as identity primary key,
   studio_id uuid not null references public.studios (id) on delete cascade,
-  scope text not null check (scope in ('client', 'owner')),
+  scope text not null check (scope in ('client', 'owner', 'booking')),
   client_key text not null,
   tokens int not null default 0,
   created_at timestamptz not null default now()
