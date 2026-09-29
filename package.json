@@ -18,6 +18,7 @@
     "studio:new": "node scripts/studio.ts new",
     "studio:check": "node scripts/studio.ts check",
     "studio:publish": "node scripts/studio.ts publish",
+    "studio:owner": "node scripts/studio.ts owner",
     "studio:verify-url": "node scripts/studio.ts verify-url"
   },
   "dependencies": {

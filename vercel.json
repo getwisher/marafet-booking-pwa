@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/s/:slug/((?!manifest\\.webmanifest|icon-).*)", "destination": "/s/:slug/index.html" },
+    { "source": "/((?!assets/|s/|sw\\.js|workbox-).*)", "destination": "/index.html" }
+  ],
+  "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+}
