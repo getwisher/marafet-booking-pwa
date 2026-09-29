@@ -33,7 +33,7 @@ export default defineStudio({
       onPrimary: "#FFFFFF",
       accent: "#9CC8FF",
     },
-    glassTint: "rgba(18, 19, 21, 0.62)",
+    glassTint: "rgba(18, 19, 21, 0.78)",
     fonts: {
       heading: "Manrope",
       body: "Manrope",

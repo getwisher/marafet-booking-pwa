@@ -45,7 +45,7 @@ export default defineStudio({
       onPrimary: "#FFFFFF",
       accent: "#EED9A3",
     },
-    glassTint: "rgba(18, 19, 21, 0.62)",
+    glassTint: "rgba(18, 19, 21, 0.78)",
     fonts: {
       heading: "Oswald",
       body: "Manrope",
