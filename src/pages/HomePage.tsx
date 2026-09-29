@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, ChatsCircle, Clock, MapPin, Phone } from "@phosphor-icons/react";
 import { describeSchedule } from "@core/assistant.ts";
 import { formatDuration, formatPrice } from "@core/booking.ts";
+import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Reveal } from "../components/ui.tsx";
 
@@ -14,7 +15,14 @@ export function HomePage() {
   return (
     <>
       <section className="hero" aria-label={studio.name}>
-        <img className="hero-photo" src={studio.brand.heroPhoto} alt="" fetchPriority="high" />
+        <img
+          className="hero-photo"
+          src={studio.brand.heroPhoto}
+          srcSet={studio.brand.heroPhotoSmall && `${studio.brand.heroPhotoSmall} ${HERO_SMALL_W}w, ${studio.brand.heroPhoto} ${HERO_W}w`}
+          sizes={studio.brand.heroPhotoSmall && "100vw"}
+          alt=""
+          fetchPriority="high"
+        />
         <div className="container hero-content">
           <img className="hero-logo" src={studio.brand.logo} alt={`Логотип ${studio.name}`} width={56} height={56} />
           <p className="kicker">

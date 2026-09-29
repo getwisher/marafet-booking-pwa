@@ -95,8 +95,14 @@ export const brandSchema = z.object({
   logo: z.string().min(3),
   logoWide: z.string().min(3).optional(),
   heroPhoto: z.string().min(3),
+  /** уменьшенное главное фото для телефонов (studio:publish делает сам) */
+  heroPhotoSmall: z.string().min(3).optional(),
 });
 export type Brand = z.infer<typeof brandSchema>;
+
+/** Ширины главного фото, px: полное и для телефонов (srcset на главной, studio:publish) */
+export const HERO_W = 1600;
+export const HERO_SMALL_W = 828;
 
 export const studioSchema = z.object({
   slug,

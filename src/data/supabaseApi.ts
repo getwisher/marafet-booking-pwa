@@ -18,7 +18,7 @@ import {
   type StudioRow,
 } from "@core/rows.ts";
 import { checkSlot, type BusyRange } from "@core/slots.ts";
-import { brandContrastIssues, studioEditableSchema, type StudioConfig } from "@core/studioSchema.ts";
+import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioEditableSchema, type StudioConfig } from "@core/studioSchema.ts";
 import { downscaleImage } from "../lib/image.ts";
 import { ApiError, type DataApi, type DayAvailability, type PublicSlot } from "./api.ts";
 
@@ -307,9 +307,16 @@ export const supabaseApi: DataApi = {
   },
 
   async uploadBrandImage(slug, kind, file) {
-    const url = await uploadToStorage(slug, "brand", file, kind === "logo" ? 512 : 1920);
+    if (kind === "logo") {
+      const url = await uploadToStorage(slug, "brand", file, 512);
+      const { config } = studioCache.get(slug) ?? (await loadStudio(slug));
+      await updateSettings(slug, { brand: { ...config.brand, logo: url } });
+      return;
+    }
+    // главное фото: полное + уменьшенное для телефонов (старое уменьшенное иначе показывалось бы вместо нового)
+    const [url, small] = await Promise.all([uploadToStorage(slug, "brand", file, HERO_W), uploadToStorage(slug, "brand", file, HERO_SMALL_W)]);
     const { config } = studioCache.get(slug) ?? (await loadStudio(slug));
-    await updateSettings(slug, { brand: { ...config.brand, [kind]: url } });
+    await updateSettings(slug, { brand: { ...config.brand, heroPhoto: url, heroPhotoSmall: small } });
   },
 
   async addGalleryItem(slug, file, caption) {

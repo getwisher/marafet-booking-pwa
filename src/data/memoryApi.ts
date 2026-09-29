@@ -361,7 +361,7 @@ export const memoryApi: DataApi = {
     requireOwner(slug);
     const url = await toDataUrl(file, kind === "logo" ? 512 : 1600);
     const s = studio(slug);
-    patchStudio(slug, { brand: { ...s.brand, [kind]: url } });
+    patchStudio(slug, { brand: { ...s.brand, [kind]: url, ...(kind === "heroPhoto" ? { heroPhotoSmall: undefined } : {}) } });
   },
 
   async addGalleryItem(slug, file, caption) {

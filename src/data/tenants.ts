@@ -34,7 +34,7 @@ export function loadTenant(slug: string): StudioConfig | null {
   const r = (p: string) => resolveAsset(slug, p);
   return {
     ...c,
-    brand: { ...c.brand, logo: r(c.brand.logo), logoWide: c.brand.logoWide && r(c.brand.logoWide), heroPhoto: r(c.brand.heroPhoto) },
+    brand: { ...c.brand, logo: r(c.brand.logo), logoWide: c.brand.logoWide && r(c.brand.logoWide), heroPhoto: r(c.brand.heroPhoto), heroPhotoSmall: c.brand.heroPhotoSmall && r(c.brand.heroPhotoSmall) },
     gallery: c.gallery.map((g) => ({ ...g, photo: r(g.photo) })),
     pwa: { ...c.pwa, icon: r(c.pwa.icon) },
   };

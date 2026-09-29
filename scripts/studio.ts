@@ -12,7 +12,8 @@ import { join, resolve, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { brandContrastIssues, studioSchema, type StudioConfig } from "../supabase/functions/_shared/core/studioSchema.ts";
+import sharp from "sharp";
+import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioSchema, type StudioConfig } from "../supabase/functions/_shared/core/studioSchema.ts";
 import { settingsFromConfig } from "../supabase/functions/_shared/core/rows.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -123,6 +124,9 @@ function must<R extends { data: unknown; error: { message: string } | null }>(r:
   return r.data;
 }
 
+/** карточки работ не шире ~360px — 1000px хватает и для плотных экранов */
+const GALLERY_W = 1000;
+
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 
 async function publish(slug: string) {
@@ -139,19 +143,48 @@ async function publish(slug: string) {
   }
   ok(`студия ${studioId}`);
 
-  // картинки → Storage; пути в настройках заменяются на публичные URL
+  // картинки → Storage; пути в настройках заменяются на публичные URL.
+  // Фото (главное и работ) уходят в WebP нужной ширины — из РФ до Storage медленно; логотипы и иконки как есть.
+  const put = async (path: string, body: Buffer, contentType: string) => {
+    await retry(`upload ${path}`, async () => must(await db.storage.from("studio-media").upload(`${studioId}/tenant/${path}`, body, { upsert: true, contentType }), "upload"));
+    return db.storage.from("studio-media").getPublicUrl(`${studioId}/tenant/${path}`).data.publicUrl;
+  };
+  const webp = (p: string, width: number) =>
+    sharp(join(TENANTS, slug, p)).rotate().resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
+  const photos = new Set([c.brand.heroPhoto, ...c.gallery.map((g) => g.photo)]);
   const urls = new Map<string, string>();
+  let before = 0;
+  let after = 0;
   for (const p of localFiles(c)) {
-    const path = `${studioId}/tenant/${p}`;
-    const body = readFileSync(join(TENANTS, slug, p));
-    await retry(`upload ${p}`, async () => must(await db.storage.from("studio-media").upload(path, body, { upsert: true, contentType: MIME[extname(p).toLowerCase()] ?? "application/octet-stream" }), "upload"));
-    urls.set(p, db.storage.from("studio-media").getPublicUrl(path).data.publicUrl);
+    const orig = readFileSync(join(TENANTS, slug, p));
+    before += orig.length;
+    if (!photos.has(p) || extname(p).toLowerCase() === ".svg") {
+      urls.set(p, await put(p, orig, MIME[extname(p).toLowerCase()] ?? "application/octet-stream"));
+      after += orig.length;
+      continue;
+    }
+    const base = p.slice(0, -extname(p).length);
+    const body = await webp(p, p === c.brand.heroPhoto ? HERO_W : GALLERY_W);
+    urls.set(p, await put(`${base}.webp`, body, "image/webp"));
+    after += body.length;
   }
-  ok(`фото загружены (${urls.size})`);
+  let heroSmall: string | undefined;
+  if (urls.has(c.brand.heroPhoto)) {
+    const body = await webp(c.brand.heroPhoto, HERO_SMALL_W);
+    heroSmall = await put(`${c.brand.heroPhoto.slice(0, -extname(c.brand.heroPhoto).length)}-${HERO_SMALL_W}.webp`, body, "image/webp");
+    after += body.length;
+  }
+  ok(`фото загружены (${urls.size}): ${Math.round(before / 1024)} → ${Math.round(after / 1024)} КБ`);
   const u = (p: string) => urls.get(p) ?? p;
   const withUrls: StudioConfig = {
     ...c,
-    brand: { ...c.brand, logo: u(c.brand.logo), heroPhoto: u(c.brand.heroPhoto), logoWide: c.brand.logoWide && u(c.brand.logoWide) },
+    brand: {
+      ...c.brand,
+      logo: u(c.brand.logo),
+      heroPhoto: u(c.brand.heroPhoto),
+      heroPhotoSmall: heroSmall ?? c.brand.heroPhotoSmall,
+      logoWide: c.brand.logoWide && u(c.brand.logoWide),
+    },
     pwa: { ...c.pwa, icon: u(c.pwa.icon) },
   };
 
