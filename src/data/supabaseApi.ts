@@ -54,7 +54,8 @@ async function vault<T>(action: string, body: Record<string, unknown>, asOwner =
   if (asOwner) {
     const { data } = await sb().auth.getSession();
     if (!data.session) throw new ApiError("unauthorized", "Войдите в кабинет");
-    headers.Authorization = `Bearer ${data.session.access_token}`;
+    // не Authorization: его шлюз Yandex Cloud Functions проверяет как свой IAM-токен и отвечает 403
+    headers["X-Owner-Token"] = data.session.access_token;
   }
   let res: Response;
   try {

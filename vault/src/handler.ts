@@ -3,8 +3,10 @@
  * (152-ФЗ, ч. 5 ст. 18), а в Supabase (ЕС) уходит запись без контактов — со ссылкой contactRef.
  *
  * POST { action: "book", ...данные записи }               — клиент записывается (без входа)
- * POST { action: "ownerBook", studioSlug, rpc, name, phone, comment } + Bearer владельца — запись вручную
- * POST { action: "contacts", studioSlug, refs }           + Bearer владельца — контакты для кабинета
+ * POST { action: "ownerBook", studioSlug, rpc, name, phone, comment } + X-Owner-Token — запись вручную
+ * POST { action: "contacts", studioSlug, refs }           + X-Owner-Token — контакты для кабинета
+ * Токен владельца (Supabase) — в X-Owner-Token: заголовок Authorization шлюз Yandex Cloud Functions
+ * забирает себе (проверяет как IAM-токен) и отвечает 403, не вызывая функцию.
  * POST { action: "export" }                               + x-vault-admin — резервная копия
  * Таймер (без httpMethod)                                  — «будильник»: бесплатный Supabase не засыпает
  */
@@ -212,7 +214,7 @@ async function contacts(body: Record<string, unknown>, h: Record<string, string>
 
 /** Владелец этой студии? Проверка — в Supabase: пользователь по токену + членство (права базы, RLS). */
 async function requireOwner(h: Record<string, string>, studioSlug: string, deps: VaultDeps) {
-  const token = (h.authorization ?? "").replace(/^Bearer\s+/i, "");
+  const token = h["x-owner-token"] ?? "";
   if (!token) throw new VaultError(401, "unauthorized");
   const auth = { ...supabaseHeaders(deps.env), Authorization: `Bearer ${token}` };
   const user = await deps.fetch(`${deps.env.SUPABASE_URL}/auth/v1/user`, { headers: auth });
@@ -265,7 +267,7 @@ function corsHeaders(origin: string, allowed = "*"): Record<string, string> {
   const allow = list.includes("*") ? "*" : list.includes(origin) ? origin : list[0];
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Headers": "authorization, content-type",
+    "Access-Control-Allow-Headers": "x-owner-token, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     Vary: "Origin",
   };

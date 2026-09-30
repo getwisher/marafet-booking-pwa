@@ -109,7 +109,7 @@ describe("«сейф»: владелец", () => {
     await store.put({ ...c, id: "40000000-0000-4000-8000-000000000001", studioSlug: "other", name: "Чужой" });
 
     const refs = [c.id, "40000000-0000-4000-8000-000000000001"];
-    const ok = await handle(post({ action: "contacts", studioSlug: "marafet45", refs }, { Authorization: `Bearer ${OWNER}` }), {
+    const ok = await handle(post({ action: "contacts", studioSlug: "marafet45", refs }, { "X-Owner-Token": OWNER }), {
       store,
       env,
       fetch: fakeSupabase().fetch,
@@ -119,7 +119,7 @@ describe("«сейф»: владелец", () => {
 
     const anon = await handle(post({ action: "contacts", studioSlug: "marafet45", refs }), { store, env, fetch: fakeSupabase().fetch });
     expect(anon.statusCode).toBe(401);
-    const stranger = await handle(post({ action: "contacts", studioSlug: "marafet45", refs }, { Authorization: `Bearer ${OWNER}` }), {
+    const stranger = await handle(post({ action: "contacts", studioSlug: "marafet45", refs }, { "X-Owner-Token": OWNER }), {
       store,
       env,
       fetch: fakeSupabase({ ownerOk: false }).fetch,
@@ -146,7 +146,7 @@ describe("«сейф»: владелец", () => {
     };
     const store = new MemoryStore();
     const sb = fakeSupabase();
-    const r = await handle(post(body, { Authorization: `Bearer ${OWNER}` }), { store, env, fetch: sb.fetch, now: () => NOW });
+    const r = await handle(post(body, { "X-Owner-Token": OWNER }), { store, env, fetch: sb.fetch, now: () => NOW });
     expect(r.statusCode).toBe(201);
     const rpc = sb.calls.find((x) => x.url.endsWith("/rpc/create_booking"))!;
     expect(rpc.headers.Authorization).toBe(`Bearer ${OWNER}`);
@@ -155,7 +155,7 @@ describe("«сейф»: владелец", () => {
     expect(rpc.body!.p_contact_ref).toBe((await store.all())[0].id);
 
     const busy = new MemoryStore();
-    const r2 = await handle(post(body, { Authorization: `Bearer ${OWNER}` }), { store: busy, env, fetch: fakeSupabase({ bookStatus: 409 }).fetch });
+    const r2 = await handle(post(body, { "X-Owner-Token": OWNER }), { store: busy, env, fetch: fakeSupabase({ bookStatus: 409 }).fetch });
     expect(JSON.parse(r2.body).error).toBe("slot_taken");
     expect(await busy.all()).toHaveLength(0);
   });

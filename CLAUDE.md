@@ -44,7 +44,6 @@ live-check 16/16. Тесты: Vitest 49, Playwright 12/12.
   политика `/s/<студия>/privacy` из `legal` в настройках + строка согласия под «Подтвердить запись»;
   реквизиты правит владелец в кабинете; `studio:check` не пускает в ready без `legal`;
   образцы и каталог — `noindex`. Место хранения и срок — в `src/data/platform.ts` (сменить при переезде).
-- Ждёт деплоя: `npx.cmd supabase functions deploy assistant owner-assistant` (агенту деплой запрещён).
 - ИИ: оставляем OpenAI (не менять без Кирилла).
 - **Решено 2026-09-30: вариант Б — «сейф» контактов в Yandex Cloud + Supabase.** Имя, телефон, машина, комментарий
   клиента пишутся сначала в РФ (Cloud Functions + YDB serverless, free tier: 1 млн вызовов, 1 ГБ), в Supabase —
@@ -56,9 +55,11 @@ live-check 16/16. Тесты: Vitest 49, Playwright 12/12.
 - «Сейф» создан 2026-09-30 (`pnpm vault:setup`): каталог default b1grvfkb5ln4v8oq445d, SA/БД/функция `marafet-vault`,
   таймер `marafet-wake`, URL функции — VITE_VAULT_URL в .env.local; секреты — .secrets/vault*.env.
   Проверено в облаке: контакт в YDB → Supabase → при отказе контакт удаляется.
-  Ждёт Кирилла (агенту деплой в Supabase запрещён): `npx.cmd supabase db push`;
-  `npx.cmd supabase secrets set --env-file .secrets/vault-supabase.env`;
-  `npx.cmd supabase functions deploy book owner-assistant slots assistant`; затем агент: `pnpm vault:migrate`, cloud e2e.
+  **Запущено 2026-09-30:** Кирилл выложил миграции, секрет и функции; контакты 7 записей перенесены
+  (`vault:migrate`), в Supabase имён/телефонов 0; cloud e2e зелёный (запись → имя в кабинете из «сейфа» → отмена).
+  Прямая запись в Supabase в обход «сейфа» — 403 vault_only. Резервные копии: `studio:backup` + `vault:backup`.
+  Токен владельца в «сейф» — заголовок X-Owner-Token (Authorization забирает шлюз Yandex и отвечает 403).
+  Документы в legal/ переписаны под Yandex+Supabase; Кириллу — уведомление РКН о трансграничной передаче (почта владельцев).
   Грабли: у Кирилла локальный прокси 127.0.0.1:10809 (VPN) — gRPC к YDB через него не идёт, scripts/vault.ts
   добавляет .yandexcloud.net в NO_PROXY. В функции вход в YDB — токен из context (MetadataAuthService требует
   @yandex-cloud/nodejs-sdk и без него молча не подключается).

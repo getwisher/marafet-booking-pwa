@@ -12,6 +12,8 @@ test.skip(!process.env.CLOUD, "только при CLOUD=1");
 test("облако: запись клиента → кабинет владельца видит её → отмена владельцем", async ({ page }) => {
   test.setTimeout(180_000);
   const customer = `Облачный тест ${Date.now().toString(36)}`; // уникально: в облаке остаются записи прошлых прогонов
+  // и номер уникальный: на один номер — не больше 3 будущих записей (защита от спама)
+  const phone = `+7 900 ${String(Date.now()).slice(-7, -4)}-${String(Date.now()).slice(-4, -2)}-${String(Date.now()).slice(-2)}`;
   await page.goto("/s/marafet45/");
   await expect(page.getByRole("heading", { level: 1, name: "МАРАФЕТ_45" })).toBeVisible({ timeout: 30_000 });
   // фото и логотип идут из Supabase Storage (из РФ — несколько секунд): снимок только после их загрузки
@@ -30,7 +32,7 @@ test("облако: запись клиента → кабинет владел�
   await slot.click();
   await page.getByRole("button", { name: new RegExp(`Дальше · ${time}`) }).click();
   await page.getByLabel("Имя").fill(customer);
-  await page.getByLabel("Телефон").fill("+7 900 111-22-33");
+  await page.getByLabel("Телефон").fill(phone);
   await page.getByLabel("Автомобиль").fill("Lada Vesta");
   await page.getByRole("button", { name: "Подтвердить запись" }).dblclick();
   await expect(page.getByText("Вы записаны.")).toBeVisible({ timeout: 30_000 });
