@@ -45,7 +45,7 @@ export function OwnerPage() {
             await qc.invalidateQueries({ queryKey: ["owner-session", studio.slug] });
           }}
         >
-          Выйти ({session.data.email})
+          Выйти ({session.data.login})
         </button>
       </div>
       <div className="owner-tabs" role="tablist" style={{ marginTop: 16 }}>
@@ -74,7 +74,7 @@ export function OwnerPage() {
 function Login() {
   const { studio } = useStudioCtx();
   const qc = useQueryClient();
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,7 @@ function Login() {
     setBusy(true);
     setError(null);
     try {
-      await api.signIn(studio.slug, email, password);
+      await api.signIn(studio.slug, login, password);
       await qc.invalidateQueries({ queryKey: ["owner-session", studio.slug] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось войти");
@@ -98,7 +98,7 @@ function Login() {
       <form className="card astryx-touch field-lg" onSubmit={submit} style={{ display: "grid", gap: 16 }}>
         <p className="kicker">Кабинет владельца</p>
         <h1 style={{ fontSize: 30 }}>Вход</h1>
-        <TextInput label="Почта" type="email" value={email} onChange={setEmail} autoComplete="email" isRequired />
+        <TextInput label="Логин" value={login} onChange={setLogin} autoComplete="username" isRequired />
         <TextInput label="Пароль" type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired />
         {error && (
           <div className="alert alert-error" role="alert">

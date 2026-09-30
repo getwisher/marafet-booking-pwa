@@ -41,7 +41,7 @@ test("облако: запись клиента → кабинет владел�
   test.skip(!existsSync(secret), "нет пароля тестового владельца");
   const txt = readFileSync(secret, "utf8");
   await page.goto("/s/marafet45/kabinet");
-  await page.getByLabel("Почта").fill(txt.match(/Почта: (.+)/)![1].trim());
+  await page.getByLabel("Логин").fill(txt.match(/Логин: (.+)/)![1].trim());
   await page.getByLabel("Пароль").fill(txt.match(/Пароль: (.+)/)![1].trim());
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page.getByText("Кабинет владельца")).toBeVisible({ timeout: 30_000 });

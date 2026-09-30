@@ -4,7 +4,8 @@
  *   pnpm studio:new <имя> "<Название>"   — создать папку tenants/<имя>/ из шаблона
  *   pnpm studio:check <имя>              — проверить настройки, файлы и контраст цветов
  *   pnpm studio:publish <имя>            — загрузить студию в Supabase (нужен .env.local с SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY)
- *   pnpm studio:owner <имя> <почта>      — создать владельца (пароль пишется в .secrets/, не в консоль)
+ *   pnpm studio:owner <имя> [логин]      — создать владельца или сбросить ему пароль (логин по умолчанию = имя студии;
+ *                                          почта не нужна — в Supabase только служебный адрес, см. core/ownerLogin.ts)
  *   pnpm studio:verify-url <ссылка>      — проверить готовую ссылку: страница, манифест, иконки, service worker, расчёт окон
  *   pnpm studio:backup                   — резервная копия всех студий из Supabase в .secrets/backups/ (там данные клиентов —
  *                                          папка не коммитится; хранятся последние 30 копий)
@@ -17,6 +18,7 @@ import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioSchema, type StudioConfig } from "../supabase/functions/_shared/core/studioSchema.ts";
 import { settingsFromConfig } from "../supabase/functions/_shared/core/rows.ts";
+import { isOwnerLogin, ownerLoginToEmail } from "../supabase/functions/_shared/core/ownerLogin.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const TENANTS = join(ROOT, "tenants");
@@ -235,27 +237,35 @@ async function publish(slug: string) {
   Внимание: повторная публикация перезаписывает услуги/боксы/фото из файла — правки владельца в кабинете для них будут заменены.`);
 }
 
-async function owner(slug: string, email: string) {
+async function owner(slug: string, login: string) {
+  if (!isOwnerLogin(login)) fail("логин: латиница, цифры, точка, дефис, от 2 символов");
+  const email = ownerLoginToEmail(login);
   const db = admin();
   const studio = await retry("studio", async () => must(await db.from("studios").select("id").eq("slug", slug).maybeSingle(), "studios"));
   if (!studio) fail(`студия ${slug} не опубликована — сначала studio:publish`);
+  const studioId = (studio as { id: string }).id;
   const password = randomBytes(12).toString("base64url");
   const list = await retry("users", async () => must(await db.auth.admin.listUsers({ perPage: 1000 }), "listUsers"));
-  let user = list.users.find((x) => x.email?.toLowerCase() === email.toLowerCase());
+  const members = (await retry("members", async () => must(await db.from("studio_members").select("user_id").eq("studio_id", studioId), "members"))) as {
+    user_id: string;
+  }[];
+  // уже есть владелец этой студии (в том числе старый, с настоящей почтой) — переводим его на логин, доступ не теряется
+  let user =
+    list.users.find((x) => x.email?.toLowerCase() === email) ?? (members.length === 1 ? list.users.find((x) => x.id === members[0].user_id) : undefined);
   if (user) {
-    await retry("update user", async () => must(await db.auth.admin.updateUserById(user!.id, { password }), "updateUser"));
+    await retry("update user", async () => must(await db.auth.admin.updateUserById(user!.id, { email, password, email_confirm: true }), "updateUser"));
   } else {
     const created = await retry("create user", async () => must(await db.auth.admin.createUser({ email, password, email_confirm: true }), "createUser"));
     user = created.user ?? undefined;
     if (!user) fail("не удалось создать пользователя");
   }
   await retry("member", async () =>
-    must(await db.from("studio_members").upsert({ studio_id: (studio as { id: string }).id, user_id: user!.id, role: "owner" }, { onConflict: "studio_id,user_id" }), "studio_members"),
+    must(await db.from("studio_members").upsert({ studio_id: studioId, user_id: user!.id, role: "owner" }, { onConflict: "studio_id,user_id" }), "studio_members"),
   );
   mkdirSync(join(ROOT, ".secrets"), { recursive: true });
   const file = join(ROOT, ".secrets", `owner-${slug}.txt`);
-  writeFileSync(file, `Кабинет: /s/${slug}/kabinet\nПочта: ${email}\nПароль: ${password}\n`);
-  ok(`владелец ${email} привязан к ${slug}; пароль записан в .secrets/owner-${slug}.txt (файл не коммитится)`);
+  writeFileSync(file, `Кабинет: /s/${slug}/kabinet\nЛогин: ${login}\nПароль: ${password}\n`);
+  ok(`владелец «${login}» привязан к ${slug}; пароль записан в .secrets/owner-${slug}.txt (файл не коммитится)`);
 }
 
 async function verifyUrl(url: string) {
@@ -334,8 +344,8 @@ switch (cmd) {
     await publish(a);
     break;
   case "owner":
-    if (!a || !b) fail("pnpm studio:owner <имя> <почта>");
-    await owner(a, b);
+    if (!a) fail("pnpm studio:owner <имя> [логин]");
+    await owner(a, (b ?? a).toLowerCase());
     break;
   case "backup":
     await backup();

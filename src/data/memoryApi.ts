@@ -251,14 +251,14 @@ export const memoryApi: DataApi = {
     return s && s.studioSlug === slug ? s : null;
   },
 
-  async signIn(slug, email, password) {
+  async signIn(slug, login, password) {
     await wait();
-    const demoEmail = import.meta.env.VITE_DEMO_OWNER_EMAIL;
+    const demoLogin = import.meta.env.VITE_DEMO_OWNER_LOGIN;
     const demoPassword = import.meta.env.VITE_DEMO_OWNER_PASSWORD;
-    if (!demoEmail || email.trim().toLowerCase() !== demoEmail || password !== demoPassword) {
-      throw new ApiError("invalid_login", "Неверная почта или пароль");
+    if (!demoLogin || login.trim().toLowerCase() !== demoLogin || password !== demoPassword) {
+      throw new ApiError("invalid_login", "Неверный логин или пароль");
     }
-    const session = { email: demoEmail, studioSlug: slug };
+    const session = { login: demoLogin, studioSlug: slug };
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     return session;
   },

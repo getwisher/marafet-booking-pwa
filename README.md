@@ -30,7 +30,7 @@ node scripts/live-check.ts                                    # серверны
    длительности, цвета, три карточки. Положить логотип (квадрат 512 px) и фото в папку.
 3. `npx pnpm@9 studio:check <имя>` — схема, файлы, контраст цветов WCAG AA.
 4. `npx pnpm@9 studio:publish <имя>` — загрузить в Supabase (нужен `.env.local` с `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`).
-5. `npx pnpm@9 studio:owner <имя> <почта>` — создать владельца; пароль — в `.secrets/owner-<имя>.txt`.
+5. `npx pnpm@9 studio:owner <имя> [логин]` — создать владельца или сбросить пароль (логин по умолчанию = имя студии; вход по логину, почта не нужна); пароль — в `.secrets/owner-<имя>.txt`.
 6. После публикации сайта: `npx pnpm@9 studio:verify-url https://<домен>/s/<имя>/`.
 
 Пока в файле `status: "sample"`, студия показывается с плашкой «Образец». После того как студия подтвердит график и боксы —

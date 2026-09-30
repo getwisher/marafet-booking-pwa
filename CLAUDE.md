@@ -59,7 +59,11 @@ live-check 16/16. Тесты: Vitest 49, Playwright 12/12.
   (`vault:migrate`), в Supabase имён/телефонов 0; cloud e2e зелёный (запись → имя в кабинете из «сейфа» → отмена).
   Прямая запись в Supabase в обход «сейфа» — 403 vault_only. Резервные копии: `studio:backup` + `vault:backup`.
   Токен владельца в «сейф» — заголовок X-Owner-Token (Authorization забирает шлюз Yandex и отвечает 403).
-  Документы в legal/ переписаны под Yandex+Supabase; Кириллу — уведомление РКН о трансграничной передаче (почта владельцев).
+  Документы в legal/ переписаны под Yandex+Supabase.
+- **Вход владельцев по логину (2026-09-30):** в Supabase — `<логин>@owner.invalid` (core/ownerLogin.ts), настоящей почты
+  нет → персональных данных за рубеж не передаётся, уведомление о трансграничной передаче не нужно.
+  `pnpm studio:owner <студия> [логин]` создаёт владельца или сбрасывает пароль (логин по умолчанию = имя студии).
+  Тестовый владелец Марафета: логин marafet45, пароль — .secrets/owner-marafet45.txt. Серая зона — IP посетителей в Supabase.
   Грабли: у Кирилла локальный прокси 127.0.0.1:10809 (VPN) — gRPC к YDB через него не идёт, scripts/vault.ts
   добавляет .yandexcloud.net в NO_PROXY. В функции вход в YDB — токен из context (MetadataAuthService требует
   @yandex-cloud/nodejs-sdk и без него молча не подключается).

@@ -19,6 +19,7 @@ import {
 } from "@core/rows.ts";
 import { checkSlot, type BusyRange } from "@core/slots.ts";
 import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioEditableSchema, type StudioConfig } from "@core/studioSchema.ts";
+import { emailToOwnerLogin, isOwnerLogin, ownerLoginToEmail } from "@core/ownerLogin.ts";
 import { downscaleImage } from "../lib/image.ts";
 import { ApiError, type DataApi, type DayAvailability, type PublicSlot } from "./api.ts";
 
@@ -198,12 +199,13 @@ export const supabaseApi: DataApi = {
     const id = await studioId(slug).catch(() => null);
     if (!id) return null;
     const member = await sb().from("studio_members").select("studio_id").eq("studio_id", id).eq("user_id", user.id).maybeSingle();
-    return member.data ? { email: user.email ?? "", studioSlug: slug } : null;
+    return member.data ? { login: emailToOwnerLogin(user.email ?? ""), studioSlug: slug } : null;
   },
 
-  async signIn(slug, email, password) {
-    const { error } = await sb().auth.signInWithPassword({ email, password });
-    if (error) throw new ApiError("invalid_login", "Неверная почта или пароль");
+  async signIn(slug, login, password) {
+    if (!isOwnerLogin(login)) throw new ApiError("invalid_login", "Неверный логин или пароль");
+    const { error } = await sb().auth.signInWithPassword({ email: ownerLoginToEmail(login), password });
+    if (error) throw new ApiError("invalid_login", "Неверный логин или пароль");
     studioCache.delete(slug);
     const session = await supabaseApi.ownerSession(slug);
     if (!session) {

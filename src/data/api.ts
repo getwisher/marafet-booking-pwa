@@ -37,7 +37,8 @@ export interface NewBooking extends CustomerInput {
 }
 
 export interface OwnerSession {
-  email: string;
+  /** логин владельца (не почта — см. core/ownerLogin.ts) */
+  login: string;
   studioSlug: string;
 }
 
@@ -55,7 +56,7 @@ export interface DataApi {
 
   // ---- владелец ----
   ownerSession(slug: string): Promise<OwnerSession | null>;
-  signIn(slug: string, email: string, password: string): Promise<OwnerSession>;
+  signIn(slug: string, login: string, password: string): Promise<OwnerSession>;
   signOut(): Promise<void>;
   listBookings(slug: string, fromIso: string, toIso: string): Promise<BookingFull[]>;
   listPayments(slug: string, fromIso: string, toIso: string): Promise<Payment[]>;

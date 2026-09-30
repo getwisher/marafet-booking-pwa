@@ -132,9 +132,9 @@ test("кабинет владельца видит запись, отмечае�
 
   await page.goto(`${BASE}/kabinet`);
   await page.getByLabel("Пароль").fill("wrong");
-  await page.getByLabel("Почта").fill("owner@marafet45.test");
+  await page.getByLabel("Логин").fill("marafet45");
   await page.getByRole("button", { name: "Войти" }).click();
-  await expect(page.getByRole("alert")).toContainText("Неверная почта или пароль");
+  await expect(page.getByRole("alert")).toContainText("Неверный логин или пароль");
   await page.getByLabel("Пароль").fill("demo-marafet-2026");
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page.getByText("Кабинет владельца")).toBeVisible();
@@ -167,7 +167,7 @@ test("кабинет владельца видит запись, отмечае�
 
 test("владелец меняет фото работ: заменить одно, подпись одного, добавить карточку", async ({ page }) => {
   await page.goto(`${BASE}/kabinet`);
-  await page.getByLabel("Почта").fill("owner@marafet45.test");
+  await page.getByLabel("Логин").fill("marafet45");
   await page.getByLabel("Пароль").fill("demo-marafet-2026");
   await page.getByRole("button", { name: "Войти" }).click();
   await page.getByRole("tab", { name: "Фото работ" }).click();

@@ -116,3 +116,14 @@ describe("безопасность ссылок студии", () => {
     expect(safeFontsHref("https://evil.example/fonts.googleapis.com.css")).toBeUndefined();
   });
 });
+
+describe("вход владельца по логину", () => {
+  it("логин → служебный адрес без персональных данных и обратно", async () => {
+    const { ownerLoginToEmail, emailToOwnerLogin, isOwnerLogin } = await import("../supabase/functions/_shared/core/ownerLogin.ts");
+    expect(ownerLoginToEmail(" Marafet45 ")).toBe("marafet45@owner.invalid");
+    expect(emailToOwnerLogin("marafet45@owner.invalid")).toBe("marafet45");
+    expect(isOwnerLogin("ivan@mail.ru")).toBe(false);
+    expect(isOwnerLogin("a")).toBe(false);
+    expect(() => ownerLoginToEmail("иван")).toThrow();
+  });
+});
