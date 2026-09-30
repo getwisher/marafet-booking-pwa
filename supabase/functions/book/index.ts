@@ -3,17 +3,58 @@
  * 1) проверка ввода (zod); 2) повтор с тем же ключом идемпотентности → та же запись;
  * 3) проверка времени по графику и занятости (общий модуль slots);
  * 4) неделимая вставка RPC create_booking — пересечения отсекает exclusion constraint базы.
+ *
+ * С «сейфом» (секрет VAULT_SECRET задан): запись принимается только от «сейфа» в РФ (заголовок x-vault-secret),
+ * без имени и телефона — со ссылкой contactRef и хэшем телефона. Прямая запись с контактами отклоняется,
+ * чтобы персональные данные не попадали в базу за рубежом.
  */
+import { z } from "zod";
 import { createBookingSchema } from "../_shared/core/booking.ts";
+import { scrubPersonal } from "../_shared/core/privacy.ts";
 import { bookingPublicFromRow, type BookingRow } from "../_shared/core/rows.ts";
 import { checkSlot, localDate, nextDate, zonedInstant } from "../_shared/core/slots.ts";
 import { activeBoxIds, loadBusy, loadStudio, serviceClient, slotRules } from "../_shared/server/db.ts";
 import { clientKey, handler, HttpError, json, parseBody } from "../_shared/server/http.ts";
 import { LIMITS, recentCount, recordUsage } from "../_shared/server/limits.ts";
 
+const VAULT_SECRET = Deno.env.get("VAULT_SECRET");
+
+const vaultBookingSchema = z.object({
+  studioSlug: z.string().min(2),
+  serviceId: z.string().min(2),
+  start: z.iso.datetime({ offset: true }),
+  idempotencyKey: z.string().uuid(),
+  car: z.string().trim().min(2).max(80),
+  contactRef: z.string().uuid(),
+  phoneHash: z.string().regex(/^[0-9a-f]{40}$/),
+});
+
+type Input = {
+  studioSlug: string;
+  serviceId: string;
+  start: string;
+  idempotencyKey: string;
+  car: string;
+  comment: string;
+  name: string | null;
+  phone: string | null;
+  contactRef: string | null;
+  phoneHash: string | null;
+};
+
+async function readInput(req: Request): Promise<{ input: Input; key: string | null }> {
+  if (!VAULT_SECRET) {
+    const x = await parseBody(req, createBookingSchema);
+    return { input: { ...x, comment: x.comment ?? "", car: scrubPersonal(x.car), contactRef: null, phoneHash: null }, key: null };
+  }
+  if (req.headers.get("x-vault-secret") !== VAULT_SECRET) throw new HttpError(403, "vault_only", "Запись принимается только через сервис записи");
+  const x = await parseBody(req, vaultBookingSchema);
+  return { input: { ...x, comment: "", name: null, phone: null }, key: req.headers.get("x-client-key") };
+}
+
 Deno.serve(
   handler(async (req) => {
-    const input = await parseBody(req, createBookingSchema);
+    const { input, key: vaultKey } = await readInput(req);
     const db = serviceClient();
     const studio = await loadStudio(db, input.studioSlug);
     if (!studio) throw new HttpError(404, "studio_not_found");
@@ -27,7 +68,7 @@ Deno.serve(
       .maybeSingle<BookingRow>();
     if (existing.data) return json(req, { booking: bookingPublicFromRow(existing.data, input.studioSlug, cancelHours) });
 
-    const key = await clientKey(req, studio.id);
+    const key = vaultKey ?? (await clientKey(req, studio.id));
     if ((await recentCount(db, studio.id, "booking", key)) >= LIMITS.bookingPer10Min) {
       throw new HttpError(429, "rate_limited", "Слишком много записей подряд. Позвоните в студию.");
     }
@@ -37,7 +78,7 @@ Deno.serve(
         .from("bookings")
         .select("id", { count: "exact", head: true })
         .eq("studio_id", studio.id)
-        .eq("customer_phone", input.phone)
+        .eq(input.phoneHash ? "phone_hash" : "customer_phone", (input.phoneHash ?? input.phone)!)
         .in("status", ["booked", "arrived"])
         .gte("starts_at", new Date().toISOString()),
       db
@@ -76,9 +117,11 @@ Deno.serve(
         p_name: input.name,
         p_phone: input.phone,
         p_car: input.car,
-        p_comment: input.comment ?? "",
+        p_comment: input.comment,
         p_idempotency_key: input.idempotencyKey,
         p_source: "online",
+        p_contact_ref: input.contactRef,
+        p_phone_hash: input.phoneHash,
       })
       .single<BookingRow>();
     if (error) {

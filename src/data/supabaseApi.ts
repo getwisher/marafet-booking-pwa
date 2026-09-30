@@ -4,7 +4,7 @@
  */
 import { createClient, FunctionsHttpError, type SupabaseClient } from "@supabase/supabase-js";
 import type { AssistantReply } from "@core/assistant.ts";
-import { paymentSchema, type BookingPublic } from "@core/booking.ts";
+import { paymentSchema, type BookingFull, type BookingPublic } from "@core/booking.ts";
 import {
   bookingFullFromRow,
   paymentFromRow,
@@ -43,6 +43,52 @@ async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T
     throw new ApiError("network", "Нет связи с сервером. Проверьте интернет.");
   }
   return data as T;
+}
+
+// ---------------- «сейф» контактов (РФ) ----------------
+
+const VAULT_URL = import.meta.env.VITE_VAULT_URL;
+
+async function vault<T>(action: string, body: Record<string, unknown>, asOwner = false): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (asOwner) {
+    const { data } = await sb().auth.getSession();
+    if (!data.session) throw new ApiError("unauthorized", "Войдите в кабинет");
+    headers.Authorization = `Bearer ${data.session.access_token}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(VAULT_URL!, { method: "POST", headers, body: JSON.stringify({ ...body, action }) });
+  } catch {
+    throw new ApiError("network", "Нет связи с сервером. Проверьте интернет.");
+  }
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
+  if (!res.ok) throw new ApiError(data.error ?? "error", data.message ?? "Ошибка сервера");
+  return data;
+}
+
+type VaultContacts = Record<string, { name: string; phone: string; comment: string }>;
+
+async function vaultContacts(slug: string, refs: string[]): Promise<VaultContacts> {
+  if (!VAULT_URL || !refs.length) return {};
+  try {
+    return (await vault<{ contacts: VaultContacts }>("contacts", { studioSlug: slug, refs: [...new Set(refs)] }, true)).contacts;
+  } catch (e) {
+    console.error("vault contacts", e);
+    return {};
+  }
+}
+
+/** Записи из «сейфа» приходят без имени и телефона — подставляем их из РФ. */
+async function withContacts(slug: string, list: BookingFull[]): Promise<BookingFull[]> {
+  const need = list.filter((b) => b.contactRef && !b.customerName).map((b) => b.contactRef!);
+  if (!need.length) return list;
+  const c = await vaultContacts(slug, need);
+  return list.map((b) => {
+    const x = b.contactRef ? c[b.contactRef] : undefined;
+    if (b.customerName || !b.contactRef) return b;
+    return x ? { ...b, customerName: x.name, phone: x.phone, comment: x.comment } : { ...b, customerName: "контакты недоступны" };
+  });
 }
 
 function check<T>(res: { data: T | null; error: { message: string; code?: string } | null }): T {
@@ -126,6 +172,7 @@ export const supabaseApi: DataApi = {
   },
 
   async createBooking(slug, input) {
+    if (VAULT_URL) return (await vault<{ booking: BookingPublic }>("book", { ...input, studioSlug: slug } as Record<string, unknown>)).booking;
     return (await invoke<{ booking: BookingPublic }>("book", { ...input, studioSlug: slug } as Record<string, unknown>)).booking;
   },
 
@@ -176,7 +223,10 @@ export const supabaseApi: DataApi = {
     );
     const ids = rows.map((r) => r.id);
     const payments = ids.length ? check(await sb().from("payments").select("*").in("booking_id", ids).returns<PaymentRow[]>()) : [];
-    return rows.map((r) => bookingFullFromRow(r, slug, payments));
+    return withContacts(
+      slug,
+      rows.map((r) => bookingFullFromRow(r, slug, payments)),
+    );
   },
 
   async listPayments(slug, fromIso, toIso) {
@@ -201,6 +251,29 @@ export const supabaseApi: DataApi = {
     });
     if (!c.ok) throw new ApiError("slot_taken", "Это время занято или вне графика");
     const boxIds = input.boxId ? [input.boxId, ...c.freeBoxIds.filter((b) => b !== input.boxId)] : c.freeBoxIds;
+    if (VAULT_URL) {
+      // контакты — сначала в «сейф» (РФ), он же создаёт запись от имени владельца
+      const { booking } = await vault<{ booking: BookingRow }>(
+        "ownerBook",
+        {
+          studioSlug: slug,
+          name: input.name,
+          phone: input.phone,
+          car: input.car,
+          comment: input.comment ?? "",
+          rpc: {
+            p_service: service.id,
+            p_box_ids: boxIds,
+            p_starts: start.toISOString(),
+            p_finishes: c.finish.toISOString(),
+            p_blocked_until: c.blockedUntil.toISOString(),
+            p_idempotency_key: input.idempotencyKey,
+          },
+        },
+        true,
+      );
+      return (await withContacts(slug, [bookingFullFromRow(booking, slug, [])]))[0];
+    }
     const row = check(
       await sb()
         .rpc("create_booking", {
@@ -247,7 +320,7 @@ export const supabaseApi: DataApi = {
         .select("*")
         .single<BookingRow>(),
     );
-    return bookingFullFromRow(row, slug, []);
+    return (await withContacts(slug, [bookingFullFromRow(row, slug, [])]))[0];
   },
 
   async setBookingStatus(_slug, id, status) {
@@ -341,6 +414,11 @@ export const supabaseApi: DataApi = {
   },
 
   async askOwnerAssistant(slug, messages) {
-    return (await invoke<{ reply: AssistantReply }>("owner-assistant", { studioSlug: slug, messages })).reply;
+    const reply = (await invoke<{ reply: AssistantReply }>("owner-assistant", { studioSlug: slug, messages })).reply;
+    if (!reply.labels) return reply;
+    // имена клиентов из «сейфа» (РФ) подставляются здесь, на устройстве владельца
+    const c = await vaultContacts(slug, Object.values(reply.labels));
+    const text = reply.text.replace(/\[К\d+\]/g, (a) => (reply.labels![a] ? (c[reply.labels![a]]?.name ?? "клиент") : a));
+    return { ...reply, text, labels: undefined };
   },
 };

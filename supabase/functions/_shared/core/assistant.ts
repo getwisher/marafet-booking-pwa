@@ -10,7 +10,7 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { ru } from "date-fns/locale";
 import { formatPrice, formatRub, STATUS_LABEL, type BookingFull, type Payment } from "./booking.ts";
-import { scrubPersonal, type Pseudonyms } from "./privacy.ts";
+import { REF, scrubPersonal, type Pseudonyms } from "./privacy.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "./slots.ts";
 import { safeHref, WEEKDAYS, type Service, type StudioConfig } from "./studioSchema.ts";
 
@@ -28,6 +28,8 @@ export interface AssistantReply {
   mode: "ai" | "fallback";
   /** почему запасной режим: нет ключа, лимит, ошибка модели */
   fallbackReason?: "no-key" | "rate-limit" | "budget" | "error";
+  /** метки клиентов «[К1]» → contactRef: имена из «сейфа» (РФ) подставляет браузер владельца */
+  labels?: Record<string, string>;
 }
 
 export interface ChatMessage {
@@ -368,7 +370,7 @@ export async function runOwnerTool(name: string, args: Record<string, unknown>, 
         time: formatSlotHuman(x.start, ctx.timezone),
         service: x.serviceName,
         car: ctx.pseudonyms ? scrubPersonal(x.car) : x.car,
-        customer: ctx.pseudonyms ? ctx.pseudonyms.alias(x.customerName) : x.customerName,
+        customer: ctx.pseudonyms ? ctx.pseudonyms.alias(x.customerName || `${REF}${x.contactRef}`) : x.customerName,
         status: STATUS_LABEL[x.status],
         paid: x.paid - x.refunded,
       }));

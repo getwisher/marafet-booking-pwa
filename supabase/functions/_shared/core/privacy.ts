@@ -20,6 +20,9 @@ export function scrubPersonal(text: string): string {
     .replace(PLATE, "[номер скрыт]");
 }
 
+/** ключ клиента, у которого в Supabase нет имени — только ссылка на «сейф» */
+export const REF = "ref:";
+
 /**
  * Метки вместо имён клиентов: модель видит «[К1]», владелец в ответе — настоящее имя.
  * Одна метка на имя в пределах запроса.
@@ -51,8 +54,16 @@ export class Pseudonyms {
     return out;
   }
 
-  /** Возвращает имена на место меток в ответе модели. */
+  /** Возвращает имена на место меток. Метки клиентов из «сейфа» (ref:…) остаются — имена подставит браузер владельца. */
   restore(text: string): string {
-    return text.replace(/\[К\d+\]/g, (a) => this.byAlias.get(a) ?? a);
+    return text.replace(/\[К\d+\]/g, (a) => {
+      const name = this.byAlias.get(a);
+      return name && !name.startsWith(REF) ? name : a;
+    });
+  }
+
+  /** Метки клиентов, чьи контакты в «сейфе»: метка → contactRef. */
+  refLabels(): Record<string, string> {
+    return Object.fromEntries([...this.byAlias].filter(([, n]) => n.startsWith(REF)).map(([a, n]) => [a, n.slice(REF.length)]));
   }
 }

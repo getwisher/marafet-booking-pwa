@@ -251,4 +251,20 @@ describe("права (RLS)", () => {
     expect((await db.query<{ n: number }>(`select count(*)::int n from public.ai_usage where client_key = 'k'`)).rows[0].n).toBe(1);
     expect((await db.query<{ schedule: string }>(`select schedule from cron.job where jobname = 'purge-expired'`)).rows[0].schedule).toBe("17 3 * * *");
   });
+
+  it("«сейф»: запись без имени и телефона принимается только со ссылкой на контакт", async () => {
+    const ref = "70000000-0000-4000-8000-000000000001";
+    const hash = "a".repeat(40);
+    const vaultBook = (name: string | null, phone: string | null, contactRef: string | null, phoneHash: string | null, key: string) =>
+      as(
+        "service_role",
+        null,
+        `select id, customer_name, customer_phone, contact_ref, phone_hash from public.create_booking($1, $2, $3::uuid[], '2026-12-01T05:00:00Z', '2026-12-01T06:00:00Z', '2026-12-01T06:30:00Z', $4, $5, 'Kia Rio', '', $6, 'online', $7, $8)`,
+        [ids.studioA, ids.service, [ids.box1, ids.box2], name, phone, key, contactRef, phoneHash],
+      );
+    const r = await vaultBook(null, null, ref, hash, uuid(40));
+    expect(r.rows[0]).toMatchObject({ customer_name: null, customer_phone: null, contact_ref: ref, phone_hash: hash });
+    await expect(vaultBook(null, null, null, null, uuid(41))).rejects.toThrow(/bookings_contact_present/);
+    await expect(vaultBook(null, null, "70000000-0000-4000-8000-000000000002", "not-a-hash", uuid(42))).rejects.toThrow(/phone_hash/);
+  });
 });

@@ -64,8 +64,11 @@ export interface BookingRow {
   finishes_at: string;
   blocked_until: string;
   status: BookingStatus;
-  customer_name: string;
-  customer_phone: string;
+  /** null — контакты в «сейфе» (РФ), см. contact_ref */
+  customer_name: string | null;
+  customer_phone: string | null;
+  contact_ref: string | null;
+  phone_hash: string | null;
   car: string;
   comment: string;
   source: "online" | "manual";
@@ -125,9 +128,10 @@ export function bookingPublicFromRow(r: BookingRow, studioSlug: string, cancelUn
     start: new Date(r.starts_at).toISOString(),
     finish: new Date(r.finishes_at).toISOString(),
     status: r.status,
-    customerName: r.customer_name,
+    customerName: r.customer_name ?? "",
     car: r.car,
     priceText: r.price_text,
+    contactRef: r.contact_ref ?? undefined,
     token: r.access_token,
     canCancel: canClientCancel(r.status, new Date(r.starts_at), now, cancelUntilHours),
   };
@@ -156,11 +160,12 @@ export function bookingFullFromRow(r: BookingRow, studioSlug: string, payments: 
     finish: new Date(r.finishes_at).toISOString(),
     blockedUntil: new Date(r.blocked_until).toISOString(),
     status: r.status,
-    customerName: r.customer_name,
+    customerName: r.customer_name ?? "",
     car: r.car,
     priceText: r.price_text,
+    contactRef: r.contact_ref ?? undefined,
     boxId: r.box_id,
-    phone: r.customer_phone,
+    phone: r.customer_phone ?? "",
     comment: r.comment,
     source: r.source,
     createdAt: new Date(r.created_at).toISOString(),

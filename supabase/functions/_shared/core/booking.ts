@@ -75,6 +75,8 @@ export interface BookingPublic {
   customerName: string;
   car: string;
   priceText: string;
+  /** контакты клиента лежат в «сейфе» (РФ) под этим номером; имя и телефон подставляются из «сейфа» */
+  contactRef?: string;
   /** секрет для просмотра/отмены без регистрации */
   token: string;
   canCancel: boolean;

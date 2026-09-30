@@ -20,7 +20,12 @@
     "studio:publish": "node scripts/studio.ts publish",
     "studio:owner": "node scripts/studio.ts owner",
     "studio:verify-url": "node scripts/studio.ts verify-url",
-    "studio:backup": "node scripts/studio.ts backup"
+    "studio:backup": "node scripts/studio.ts backup",
+    "vault:build": "node scripts/vault.ts build",
+    "vault:setup": "node scripts/vault.ts setup",
+    "vault:deploy": "node scripts/vault.ts deploy",
+    "vault:migrate": "node scripts/vault.ts migrate",
+    "vault:backup": "node scripts/vault.ts backup"
   },
   "dependencies": {
     "@astryxdesign/core": "0.6.3",
@@ -45,6 +50,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-plugin-react-hooks": "^7",
     "globals": "^17.12.0",

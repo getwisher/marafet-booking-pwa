@@ -1,0 +1,8 @@
+{
+  "name": "marafet-vault",
+  "private": true,
+  "description": "«Сейф» контактов клиентов в Yandex Cloud (Cloud Functions + YDB): персональные данные хранятся в РФ",
+  "dependencies": {
+    "ydb-sdk": "^5"
+  }
+}

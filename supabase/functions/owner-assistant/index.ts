@@ -59,20 +59,24 @@ Deno.serve(
 
     const question = body.messages.filter((m) => m.role === "user").at(-1)!.content;
     const key = auth.user.id;
-    const fallback = async (reason: AssistantReply["fallbackReason"]) => json(req, { reply: await answerOwnerFallback(question, ctx, reason) });
+    // имена клиентов — метками: в модель уходят только метки; у записей из «сейфа» (РФ) имён тут нет вовсе,
+    // их метки подставит браузер владельца. История диалога уже содержит настоящие имена — метим их заново
+    const pseudonyms = new Pseudonyms();
+    const around = (days: number) => new Date(ctx.now.getTime() + days * 864e5).toISOString();
+    const known = await db.from("bookings").select("customer_name").eq("studio_id", studio.id).not("customer_name", "is", null).gte("starts_at", around(-92)).lt("starts_at", around(92));
+    if (known.error) throw known.error;
+    for (const r of known.data ?? []) pseudonyms.alias(r.customer_name as string);
+    const finish = (reply: AssistantReply) => {
+      const labels = pseudonyms.refLabels();
+      return json(req, { reply: { ...reply, text: pseudonyms.restore(reply.text), ...(Object.keys(labels).length ? { labels } : {}) } satisfies AssistantReply });
+    };
+    const fallback = async (reason: AssistantReply["fallbackReason"]) => finish(await answerOwnerFallback(question, { ...ctx, pseudonyms }, reason));
 
     if (!llmConfig()) return fallback("no-key");
     if ((await recentCount(db, studio.id, "owner", key)) >= LIMITS.ownerPer10Min) return fallback("rate-limit");
     if ((await tokensToday(db, studio.id)) >= LIMITS.dailyTokensPerStudio) return fallback("budget");
 
     try {
-      // имена клиентов уходят в модель только метками; история диалога уже содержит настоящие имена
-      // из прошлых ответов — метим их заново по записям за ±3 месяца
-      const pseudonyms = new Pseudonyms();
-      const around = (days: number) => new Date(ctx.now.getTime() + days * 864e5).toISOString();
-      const known = await db.from("bookings").select("customer_name").eq("studio_id", studio.id).gte("starts_at", around(-92)).lt("starts_at", around(92));
-      if (known.error) throw known.error;
-      for (const r of known.data ?? []) pseudonyms.alias(r.customer_name as string);
       const result = await runToolChat({
         system: ownerSystemPrompt(studio.config.name, tz, ctx.now),
         messages: body.messages.map((m) => ({ ...m, content: pseudonyms.hide(scrubPersonal(m.content)) })),
@@ -81,7 +85,7 @@ Deno.serve(
       });
       await recordUsage(db, studio.id, "owner", key, result.tokens);
       if (!result.text) return fallback("error");
-      return json(req, { reply: { text: pseudonyms.restore(result.text), actions: [], suggestions: [], mode: "ai" } satisfies AssistantReply });
+      return finish({ text: result.text, actions: [], suggestions: [], mode: "ai" });
     } catch (e) {
       console.error("owner assistant llm error", e);
       return fallback("error");

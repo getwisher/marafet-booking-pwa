@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_DATA_MODE?: "memory" | "supabase";
   readonly VITE_SUPABASE_URL?: string;
   readonly VITE_SUPABASE_ANON_KEY?: string;
+  /** адрес «сейфа» контактов в Yandex Cloud (РФ); без него контакты пишутся в Supabase как раньше */
+  readonly VITE_VAULT_URL?: string;
   readonly VITE_DEMO_OWNER_EMAIL?: string;
   readonly VITE_DEMO_OWNER_PASSWORD?: string;
 }
