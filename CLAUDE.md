@@ -82,7 +82,13 @@ live-check 16/16. Тесты: Vitest 49, Playwright 12/12.
   пробуждение бесплатного Supabase, тестовые записи «Облачный тест» в облаке.
 
 ## Не сделано / ждёт решения
-- Web push-уведомления (нужен push-сервис) — сейчас напоминание через календарь.
+- Push-уведомления владельцу (2026-09-30): Web Push через «сейф» (VAPID-ключи в .secrets/vault.env, открытый —
+  VITE_VAPID_PUBLIC_KEY), подписки — YDB push_subs; новая онлайн-запись и отмена клиентом, без имени/телефона.
+  Карточка «Уведомления на этот телефон» в кабинете (только в облачном режиме). Headless Chromium всегда отвечает
+  permission=denied — настоящая проверка только в обычном Chrome (`vite preview` :5184, конфиг cloud-build).
+  Ждёт Кирилла: `npx.cmd supabase secrets set --env-file .secrets/vault-supabase.env` (добавился VAULT_URL) и
+  `npx.cmd supabase functions deploy my-booking`. На телефоне — после публикации сайта по https.
+  Напоминание клиенту — по-прежнему через календарь.
 - Публикация на Vercel: vercel.json готов, нужны переменные VITE_DATA_MODE=supabase, VITE_SUPABASE_URL,
   VITE_SUPABASE_ANON_KEY. Внимание: vercel.app в РФ открывается нестабильно.
 

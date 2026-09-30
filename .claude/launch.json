@@ -26,6 +26,20 @@
         "127.0.0.1"
       ],
       "port": 5183
+    },
+    {
+      "name": "cloud-build",
+      "runtimeExecutable": "npx.cmd",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--port",
+        "5184",
+        "--host",
+        "127.0.0.1",
+        "--strictPort"
+      ],
+      "port": 5184
     }
   ]
 }
