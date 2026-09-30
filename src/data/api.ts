@@ -18,6 +18,8 @@ export interface DayAvailability {
   date: string;
   open: boolean;
   free: number;
+  /** окна дня — приходят вместе с днями одним запросом, чтобы выбор дня не ждал сеть (сервер в ЕС, ~1,5 с на запрос) */
+  slots?: PublicSlot[];
 }
 
 export class ApiError extends Error {

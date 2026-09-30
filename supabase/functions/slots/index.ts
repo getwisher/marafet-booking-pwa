@@ -1,7 +1,8 @@
 /**
  * POST /functions/v1/slots
  *   { studioSlug, serviceId, date }            → слоты дня (занятые отмечены)
- *   { studioSlug, serviceId, mode: "days" }    → по дням горизонта: работает ли студия, есть ли свободное время
+ *   { studioSlug, serviceId, mode: "days" }    → по дням горизонта: работает ли студия, есть ли свободное время,
+ *                                                и сразу окна каждого рабочего дня (один запрос вместо двух)
  *   { studioSlug, serviceId, mode: "nearest" } → ближайшие свободные окна
  */
 import { z } from "zod";
@@ -43,10 +44,11 @@ Deno.serve(
       const list = findNearestSlots({ service, rules, boxIds, busy, now, fromDate: body.date, limit: 5 });
       return json(req, { slots: list.map((x) => ({ date: x.date, start: x.slot.start, time: x.slot.time })) });
     }
-    const days = upcomingDates(now, rules).map((d) => ({
-      ...d,
-      free: d.open ? getDaySlots({ date: d.date, service, rules, boxIds, busy, now }).filter((s) => s.available).length : 0,
-    }));
+    const days = upcomingDates(now, rules).map((d) => {
+      if (!d.open) return { ...d, free: 0 };
+      const slots = getDaySlots({ date: d.date, service, rules, boxIds, busy, now }).map(({ freeBoxIds: _f, ...s }) => s);
+      return { ...d, free: slots.filter((s) => s.available).length, slots };
+    });
     return json(req, { days });
   }),
 );

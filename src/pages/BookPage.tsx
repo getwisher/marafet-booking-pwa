@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { customerSchema, formatDuration, formatPrice } from "@core/booking.ts";
 import { localDate } from "@core/slots.ts";
-import { useDays, useSlots } from "../data/hooks.ts";
+import { useDays, usePrefetchDays, useSlots } from "../data/hooks.ts";
 import { api, ApiError } from "../data/index.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Field } from "../components/ui.tsx";
@@ -38,6 +38,7 @@ export function BookPage() {
   const idemKey = useRef<string>(crypto.randomUUID());
 
   const days = useDays(studio.slug, service?.id);
+  const prefetchDays = usePrefetchDays(studio.slug);
   const slots = useSlots(studio.slug, service?.id, date);
 
   // первая дата со свободным временем
@@ -87,7 +88,7 @@ export function BookPage() {
         ...form,
       });
       rememberBooking(studio.slug, { id: booking.id, token: booking.token, start: booking.start });
-      await qc.invalidateQueries({ queryKey: ["slots", studio.slug] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["slots", studio.slug] }), qc.invalidateQueries({ queryKey: ["days", studio.slug] })]);
       await qc.invalidateQueries({ queryKey: ["days", studio.slug] });
       navigate(`${base}/moya-zapis?id=${booking.id}&new=1`);
     } catch (e) {
@@ -141,7 +142,13 @@ export function BookPage() {
                 {bookable
                   .filter((s) => s.category === cat)
                   .map((s) => (
-                    <button key={s.id} className="service-option" aria-pressed={s.id === serviceId} onClick={() => pickService(s.id)}>
+                    <button
+                      key={s.id}
+                      className="service-option"
+                      aria-pressed={s.id === serviceId}
+                      onPointerDown={() => prefetchDays(s.id)}
+                      onClick={() => pickService(s.id)}
+                    >
                       <span className="name">{s.name}</span>
                       <span className="price">{formatPrice(s.price)}</span>
                       <span className="meta">

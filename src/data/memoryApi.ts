@@ -176,10 +176,12 @@ export const memoryApi: DataApi = {
     if (!service) throw new ApiError("service_not_found", "Услуга не найдена");
     const now = new Date();
     const busy = busyOf(read(slug));
-    return upcomingDates(now, rulesOf(s)).map((d) => ({
-      ...d,
-      free: d.open ? getDaySlots({ date: d.date, service, rules: rulesOf(s), boxIds: boxIds(s), busy, now }).filter((x) => x.available).length : 0,
-    }));
+    return upcomingDates(now, rulesOf(s)).map((d) => {
+      if (!d.open) return { ...d, free: 0 };
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const slots = getDaySlots({ date: d.date, service, rules: rulesOf(s), boxIds: boxIds(s), busy, now }).map(({ freeBoxIds, ...rest }) => rest);
+      return { ...d, free: slots.filter((x) => x.available).length, slots };
+    });
   },
 
   async getSlots(slug, serviceId, date) {
