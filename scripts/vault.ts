@@ -17,7 +17,8 @@ import { join, resolve } from "node:path";
 import { randomBytes, createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 // ydb-sdk стоит в vault/node_modules (npm install --prefix vault) — берём через модуль «сейфа»
-import { createContactsTable, Driver, TokenAuthService, YdbStore } from "../vault/src/ydb-store.ts";
+import { createVaultTables, Driver, TokenAuthService, YdbStore } from "../vault/src/ydb-store.ts";
+import { generateVapidKeys } from "../vault/src/vapid.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SECRETS = join(ROOT, ".secrets");
@@ -72,7 +73,7 @@ function build() {
   mkdirSync(out, { recursive: true });
   execFileSync(
     process.execPath,
-    [join(ROOT, "node_modules", "esbuild", "bin", "esbuild"), "vault/src/index.ts", "--bundle", "--platform=node", "--target=node22", "--format=cjs", "--external:ydb-sdk", `--outfile=${join(out, "index.js")}`, "--log-level=warning"],
+    [join(ROOT, "node_modules", "esbuild", "bin", "esbuild"), "vault/src/index.ts", "--bundle", "--platform=node", "--target=node22", "--format=cjs", "--external:ydb-sdk", "--external:web-push", `--outfile=${join(out, "index.js")}`, "--log-level=warning"],
     { cwd: ROOT, stdio: "inherit" },
   );
   copyFileSync(join(ROOT, "vault", "package.json"), join(out, "package.json"));
@@ -103,10 +104,17 @@ async function setup() {
   const [endpoint, database] = parseYdb(db.endpoint);
   ok(`база YDB ${NAME.db}`);
 
-  ok(`таблица contacts: ${(await createTable(endpoint, database)) === "created" ? "создана" : "уже есть"} (срок хранения — TTL по expires_at)`);
+  const created = await createTable(endpoint, database);
+  ok(`таблицы contacts, push_subs: ${created.length ? `созданы ${created.join(", ")}` : "уже есть"}`);
 
-  // секреты: общий с Supabase, ключ хэша телефона, ключ выгрузки
+  const fn =
+    tryYc<{ id: string; http_invoke_url: string }>(["serverless", "function", "get", NAME.fn]) ??
+    yc<{ id: string; http_invoke_url: string }>(["serverless", "function", "create", "--name", NAME.fn, "--description", "«Сейф» контактов клиентов (РФ)"]);
+  tryYc(["serverless", "function", "allow-unauthenticated-invoke", NAME.fn]);
+
+  // секреты: общий с Supabase, ключ хэша телефона, ключ выгрузки, ключи push-уведомлений
   const secrets = readEnvFile(VAULT_ENV);
+  const vapid = secrets.VAPID_PRIVATE_KEY ? { publicKey: secrets.VAPID_PUBLIC_KEY, privateKey: secrets.VAPID_PRIVATE_KEY } : generateVapidKeys();
   const env = {
     SUPABASE_URL: process.env.SUPABASE_URL ?? fail("нет SUPABASE_URL в .env.local"),
     SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY ?? fail("нет VITE_SUPABASE_ANON_KEY в .env.local"),
@@ -115,16 +123,20 @@ async function setup() {
     VAULT_ADMIN_SECRET: secrets.VAULT_ADMIN_SECRET ?? randomBytes(32).toString("base64url"),
     YDB_ENDPOINT: endpoint,
     YDB_DATABASE: database,
+    VAPID_PUBLIC_KEY: vapid.publicKey,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
+    // контакт отправителя уведомлений (требование Web Push) — адрес самой функции
+    VAPID_SUBJECT: fn.http_invoke_url,
   };
   mkdirSync(SECRETS, { recursive: true });
   writeEnvFile(VAULT_ENV, env, "Настройки функции «сейфа» (Yandex Cloud). Не коммитить, не пересылать.");
-  writeEnvFile(SUPABASE_ENV, { VAULT_SECRET: env.VAULT_SECRET }, "Секрет для Supabase: npx.cmd supabase secrets set --env-file .secrets/vault-supabase.env");
+  writeEnvFile(
+    SUPABASE_ENV,
+    { VAULT_SECRET: env.VAULT_SECRET, VAULT_URL: fn.http_invoke_url },
+    "Для Supabase: npx.cmd supabase secrets set --env-file .secrets/vault-supabase.env",
+  );
   ok("секреты — в .secrets/vault.env и .secrets/vault-supabase.env");
 
-  const fn =
-    tryYc<{ id: string; http_invoke_url: string }>(["serverless", "function", "get", NAME.fn]) ??
-    yc<{ id: string; http_invoke_url: string }>(["serverless", "function", "create", "--name", NAME.fn, "--description", "«Сейф» контактов клиентов (РФ)"]);
-  tryYc(["serverless", "function", "allow-unauthenticated-invoke", NAME.fn]);
   deployVersion(sa.id, env);
   ok(`функция ${NAME.fn}: ${fn.http_invoke_url}`);
 
@@ -140,12 +152,13 @@ async function setup() {
   ok("будильник: раз в сутки в 03:00 UTC обращается к Supabase, чтобы тот не засыпал");
 
   setLocalEnv("VITE_VAULT_URL", fn.http_invoke_url);
+  setLocalEnv("VITE_VAPID_PUBLIC_KEY", vapid.publicKey);
   console.log(`Готово. Дальше:
   1) npx.cmd supabase db push                         — миграция «запись без контактов»
   2) npx.cmd supabase secrets set --env-file .secrets/vault-supabase.env
   3) npx.cmd supabase functions deploy book owner-assistant slots assistant
   4) pnpm vault:migrate                               — перенести контакты текущих записей
-  VITE_VAULT_URL записан в .env.local — локальная версия уже ходит в «сейф».`);
+  VITE_VAULT_URL и VITE_VAPID_PUBLIC_KEY записаны в .env.local — локальная версия уже ходит в «сейф».`);
 }
 
 function deployVersion(saId: string, env: Record<string, string>) {
@@ -193,7 +206,7 @@ async function withDriver<T>(endpoint: string, database: string, fn: (d: Driver)
 }
 
 async function createTable(endpoint: string, database: string) {
-  return withDriver(endpoint, database, (d) => createContactsTable(d));
+  return withDriver(endpoint, database, (d) => createVaultTables(d));
 }
 
 /** Контакты записей, созданных до «сейфа»: в YDB, затем стереть в Supabase. */

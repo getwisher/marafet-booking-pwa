@@ -4,7 +4,7 @@
  * отдельный пакет @yandex-cloud/nodejs-sdk, без него подключение молча не поднимается.
  */
 import { Column, Driver, TableDescription, TokenAuthService, TypedData, TypedValues, Types, type IAuthService, type TableSession } from "ydb-sdk";
-import type { Contact, ContactStore } from "./contacts.ts";
+import type { Contact, ContactStore, PushSub } from "./contacts.ts";
 
 export { Driver, TokenAuthService };
 
@@ -16,11 +16,15 @@ export class ContextTokenAuth implements IAuthService {
   }
 }
 
-/** Таблица contacts (DDL в YDB — отдельным вызовом, не запросом); TTL: строка удаляется, когда наступает expires_at. */
-export async function createContactsTable(driver: Driver): Promise<"created" | "exists"> {
+/**
+ * Таблицы «сейфа» (DDL в YDB — отдельным вызовом, не запросом):
+ *   contacts  — контакты клиентов; TTL: строка удаляется, когда наступает expires_at;
+ *   push_subs — подписки телефонов владельцев на уведомления.
+ */
+export async function createVaultTables(driver: Driver): Promise<string[]> {
   const text = Types.optional(Types.UTF8);
   const time = Types.optional(Types.TIMESTAMP);
-  const description = new TableDescription()
+  const contacts = new TableDescription()
     .withColumns(
       new Column("id", Types.UTF8),
       new Column("studio_slug", text),
@@ -33,15 +37,24 @@ export async function createContactsTable(driver: Driver): Promise<"created" | "
     )
     .withPrimaryKey("id")
     .withTtl("expires_at", 0);
-  return driver.tableClient.withSessionRetry(async (s) => {
-    try {
-      await s.describeTable("contacts");
-      return "exists" as const;
-    } catch {
-      await s.createTable("contacts", description);
-      return "created" as const;
-    }
-  });
+  const pushSubs = new TableDescription()
+    .withColumns(new Column("endpoint", Types.UTF8), new Column("studio_slug", text), new Column("json", text), new Column("created_at", time))
+    .withPrimaryKey("endpoint");
+  const created: string[] = [];
+  for (const [name, description] of [
+    ["contacts", contacts],
+    ["push_subs", pushSubs],
+  ] as const) {
+    await driver.tableClient.withSessionRetry(async (s) => {
+      try {
+        await s.describeTable(name);
+      } catch {
+        await s.createTable(name, description);
+        created.push(name);
+      }
+    });
+  }
+  return created;
 }
 
 export class YdbStore implements ContactStore {
@@ -118,6 +131,40 @@ export class YdbStore implements ContactStore {
     return this.run(async (s) => {
       const r = await s.executeQuery(`SELECT * FROM contacts;`);
       return rowsToContacts(r.resultSets[0] ? TypedData.createNativeObjects(r.resultSets[0]) : []);
+    });
+  }
+
+  pushAdd(p: PushSub) {
+    return this.run(async (s) => {
+      await s.executeQuery(
+        `DECLARE $endpoint AS Utf8; DECLARE $slug AS Utf8; DECLARE $json AS Utf8; DECLARE $created AS Timestamp;
+         UPSERT INTO push_subs (endpoint, studio_slug, json, created_at) VALUES ($endpoint, $slug, $json, $created);`,
+        {
+          $endpoint: TypedValues.utf8(p.endpoint),
+          $slug: TypedValues.utf8(p.studioSlug),
+          $json: TypedValues.utf8(p.json),
+          $created: TypedValues.timestamp(p.createdAt),
+        },
+      );
+    });
+  }
+
+  pushRemove(endpoint: string) {
+    return this.run(async (s) => {
+      await s.executeQuery(`DECLARE $endpoint AS Utf8; DELETE FROM push_subs WHERE endpoint = $endpoint;`, { $endpoint: TypedValues.utf8(endpoint) });
+    });
+  }
+
+  pushList(studioSlug: string) {
+    return this.run(async (s) => {
+      const r = await s.executeQuery(`DECLARE $slug AS Utf8; SELECT * FROM push_subs WHERE studio_slug = $slug;`, { $slug: TypedValues.utf8(studioSlug) });
+      const rows = (r.resultSets[0] ? TypedData.createNativeObjects(r.resultSets[0]) : []) as unknown as Record<string, unknown>[];
+      return rows.map((x) => ({
+        endpoint: String(x.endpoint),
+        studioSlug: String(x.studio_slug ?? x.studioSlug),
+        json: String(x.json),
+        createdAt: new Date((x.created_at ?? x.createdAt) as string | Date),
+      }));
     });
   }
 }

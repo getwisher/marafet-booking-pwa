@@ -22,6 +22,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,woff2,svg}", "s/*/icon-*.png"],
         globIgnores: ["s/*/index.html"],
         navigateFallback: null,
+        // push-уведомления владельцу: показ и открытие кабинета по нажатию
+        importScripts: ["push-sw.js"],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

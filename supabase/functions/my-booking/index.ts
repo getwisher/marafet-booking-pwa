@@ -15,6 +15,32 @@ const schema = z.object({
   action: z.enum(["get", "cancel"]).default("get"),
 });
 
+const VAULT_URL = Deno.env.get("VAULT_URL");
+const VAULT_SECRET = Deno.env.get("VAULT_SECRET");
+
+/** Отмена клиентом — уведомление владельцу на телефон через «сейф» (РФ). Без контактов; сбой отмену не ломает. */
+async function notifyOwner(studioSlug: string, r: BookingRow) {
+  if (!VAULT_URL || !VAULT_SECRET) return;
+  try {
+    await fetch(VAULT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-vault-secret": VAULT_SECRET },
+      body: JSON.stringify({
+        action: "notify",
+        studioSlug,
+        event: "cancel",
+        bookingId: r.id,
+        serviceName: r.service_name,
+        start: new Date(r.starts_at).toISOString(),
+        finish: new Date(r.finishes_at).toISOString(),
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (e) {
+    console.error("notify owner", e);
+  }
+}
+
 Deno.serve(
   handler(async (req) => {
     const body = await parseBody(req, schema);
@@ -38,6 +64,7 @@ Deno.serve(
       }
       const upd = await db.from("bookings").update({ status: "cancelled" }).eq("id", data.id).select("*").single<BookingRow>();
       if (upd.error) throw upd.error;
+      await notifyOwner(body.studioSlug, upd.data);
       return json(req, { booking: bookingPublicFromRow(upd.data, body.studioSlug, hours) });
     }
     return json(req, { booking: bookingPublicFromRow(data, body.studioSlug, hours) });

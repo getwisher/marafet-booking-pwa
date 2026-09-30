@@ -14,6 +14,15 @@ export interface Contact {
   expiresAt: Date;
 }
 
+/** Подписка телефона владельца на push-уведомления (Web Push): куда слать и ключи шифрования. */
+export interface PushSub {
+  endpoint: string;
+  studioSlug: string;
+  /** PushSubscription.toJSON() целиком: endpoint + keys.p256dh + keys.auth */
+  json: string;
+  createdAt: Date;
+}
+
 export interface ContactStore {
   put(c: Contact): Promise<void>;
   /** привязать к созданной записи и продлить срок хранения */
@@ -21,6 +30,9 @@ export interface ContactStore {
   remove(id: string): Promise<void>;
   getMany(studioSlug: string, ids: string[]): Promise<Contact[]>;
   all(): Promise<Contact[]>;
+  pushAdd(s: PushSub): Promise<void>;
+  pushRemove(endpoint: string): Promise<void>;
+  pushList(studioSlug: string): Promise<PushSub[]>;
 }
 
 export class MemoryStore implements ContactStore {
@@ -40,6 +52,16 @@ export class MemoryStore implements ContactStore {
   }
   async all() {
     return [...this.rows.values()];
+  }
+  subs = new Map<string, PushSub>();
+  async pushAdd(s: PushSub) {
+    this.subs.set(s.endpoint, { ...s });
+  }
+  async pushRemove(endpoint: string) {
+    this.subs.delete(endpoint);
+  }
+  async pushList(studioSlug: string) {
+    return [...this.subs.values()].filter((s) => s.studioSlug === studioSlug);
   }
 }
 

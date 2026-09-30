@@ -393,6 +393,15 @@ export const memoryApi: DataApi = {
     patchStudio(slug, { gallery: s.gallery.filter((g) => g.id !== id) });
   },
 
+  pushKey: null,
+  async pushSubscribe() {
+    throw new ApiError("unavailable", "Уведомления на телефон работают только с облачной базой");
+  },
+  async pushUnsubscribe() {},
+  async pushTest() {
+    return 0;
+  },
+
   async askOwnerAssistant(slug, messages) {
     requireOwner(slug);
     await wait(300);

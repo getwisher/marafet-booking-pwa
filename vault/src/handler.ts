@@ -8,12 +8,29 @@
  * Токен владельца (Supabase) — в X-Owner-Token: заголовок Authorization шлюз Yandex Cloud Functions
  * забирает себе (проверяет как IAM-токен) и отвечает 403, не вызывая функцию.
  * POST { action: "export" }                               + x-vault-admin — резервная копия
+ * POST { action: "pushSubscribe" | "pushUnsubscribe" | "pushTest", studioSlug, ... } + X-Owner-Token — уведомления на телефон
+ * POST { action: "notify", studioSlug, event, bookingId, serviceName, start, finish } + x-vault-secret — от Supabase (отмена)
+ * Уведомления: новая онлайн-запись (сразу после неё) и отмена клиентом. Без имени и телефона клиента — только услуга и время.
  * Таймер (без httpMethod)                                  — «будильник»: бесплатный Supabase не засыпает
  */
+import { formatInTimeZone } from "date-fns-tz";
+import { ru } from "date-fns/locale";
 import { z } from "zod";
 import { createBookingSchema, customerSchema } from "../../supabase/functions/_shared/core/booking.ts";
 import { scrubPersonal } from "../../supabase/functions/_shared/core/privacy.ts";
 import type { ContactStore } from "./contacts.ts";
+
+/** Отправка одного push-уведомления; в облаке — web-push (VAPID), в тестах — подделка. */
+export type SendPush = (subscriptionJson: string, payload: string) => Promise<{ statusCode: number }>;
+
+export interface PushPayload {
+  title: string;
+  body: string;
+  /** что открыть по нажатию */
+  url: string;
+  /** уведомления об одной записи заменяют друг друга */
+  tag: string;
+}
 
 export interface VaultEnv {
   SUPABASE_URL: string;
@@ -31,6 +48,7 @@ export interface VaultDeps {
   store: ContactStore;
   env: VaultEnv;
   fetch: typeof fetch;
+  sendPush?: SendPush;
   now?: () => Date;
 }
 
@@ -74,6 +92,23 @@ const ownerBookSchema = customerSchema.extend({
 
 const contactsSchema = z.object({ studioSlug: z.string().min(2).max(60), refs: z.array(z.string().uuid()).max(300) });
 
+const pushSubSchema = z.object({
+  studioSlug: z.string().min(2).max(60),
+  subscription: z.object({
+    endpoint: z.url({ protocol: /^https$/ }).max(1000),
+    keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),
+  }),
+});
+const pushEndpointSchema = z.object({ studioSlug: z.string().min(2).max(60), endpoint: z.url().max(1000) });
+const notifySchema = z.object({
+  studioSlug: z.string().min(2).max(60),
+  event: z.enum(["new", "cancel"]),
+  bookingId: z.string().max(60),
+  serviceName: z.string().max(120),
+  start: z.string(),
+  finish: z.string(),
+});
+
 export async function handle(event: HttpEvent, deps: VaultDeps): Promise<HttpResult> {
   const h = lower(event.headers ?? {});
   const cors = corsHeaders(h.origin ?? "", deps.env.ALLOWED_ORIGINS);
@@ -102,6 +137,32 @@ export async function handle(event: HttpEvent, deps: VaultDeps): Promise<HttpRes
         return reply(...(await ownerBook(body, h, deps)));
       case "contacts":
         return reply(200, await contacts(body, h, deps));
+      case "pushSubscribe": {
+        const input = pushSubSchema.parse(body);
+        await requireOwner(h, input.studioSlug, deps);
+        const now = (deps.now ?? (() => new Date()))();
+        await deps.store.pushAdd({ endpoint: input.subscription.endpoint, studioSlug: input.studioSlug, json: JSON.stringify(input.subscription), createdAt: now });
+        return reply(200, { ok: true });
+      }
+      case "pushUnsubscribe": {
+        const input = pushEndpointSchema.parse(body);
+        await requireOwner(h, input.studioSlug, deps);
+        await deps.store.pushRemove(input.endpoint);
+        return reply(200, { ok: true });
+      }
+      case "pushTest": {
+        const input = pushEndpointSchema.parse(body);
+        await requireOwner(h, input.studioSlug, deps);
+        const sub = (await deps.store.pushList(input.studioSlug)).find((s) => s.endpoint === input.endpoint);
+        if (!sub) throw new VaultError(404, "not_subscribed", "Этот телефон не подписан на уведомления");
+        const payload = { title: "Уведомления работают", body: "Сюда будут приходить новые записи и отмены", url: `/s/${input.studioSlug}/kabinet`, tag: "test" };
+        return reply(200, { sent: await sendAll([sub], payload, deps) });
+      }
+      case "notify": {
+        if (!h["x-vault-secret"] || h["x-vault-secret"] !== deps.env.VAULT_SECRET) throw new VaultError(403, "forbidden");
+        const input = notifySchema.parse(body);
+        return reply(200, { sent: await notifyStudio(input.studioSlug, input.event, input, deps) });
+      }
       case "export":
         if (!h["x-vault-admin"] || h["x-vault-admin"] !== deps.env.VAULT_ADMIN_SECRET) throw new VaultError(403, "forbidden");
         return reply(200, { contacts: await deps.store.all() });
@@ -161,6 +222,9 @@ async function book(body: Record<string, unknown>, h: Record<string, string>, de
     await deps.store.remove(id);
   } else {
     await deps.store.link(id, data.booking.id, retentionUntil(data.booking.start));
+    // новая запись — владельцу на телефон; сбой уведомления запись не отменяет
+    const b = data.booking as { id: string; start: string; finish?: string; serviceName?: string };
+    await notifyStudio(input.studioSlug, "new", { bookingId: b.id, serviceName: b.serviceName ?? "", start: b.start, finish: b.finish ?? b.start }, deps);
   }
   return [res.status, { booking: { ...data.booking, customerName: input.name } }];
 }
@@ -230,6 +294,72 @@ async function requireOwner(h: Record<string, string>, studioSlug: string, deps:
   const rows = member.ok ? ((await member.json()) as unknown[]) : [];
   if (!rows.length) throw new VaultError(403, "forbidden");
   return { token, userId, studioId: row.id };
+}
+
+// ---------------------------------------------------------------- уведомления на телефон
+
+const tzCache = new Map<string, string>();
+
+async function studioTimezone(slug: string, deps: VaultDeps): Promise<string> {
+  const cached = tzCache.get(slug);
+  if (cached) return cached;
+  let tz = "Europe/Moscow";
+  try {
+    const r = await deps.fetch(`${deps.env.SUPABASE_URL}/rest/v1/studios?slug=eq.${encodeURIComponent(slug)}&select=timezone`, { headers: supabaseHeaders(deps.env) });
+    const [row] = r.ok ? ((await r.json()) as { timezone: string }[]) : [];
+    if (row?.timezone) tz = row.timezone;
+  } catch (e) {
+    console.error("timezone", e);
+  }
+  tzCache.set(slug, tz);
+  return tz;
+}
+
+/** «пт, 2 октября, 10:00–15:00» в часовом поясе студии. */
+export function formatSlot(startIso: string, finishIso: string, tz: string): string {
+  const start = new Date(startIso);
+  const finish = new Date(finishIso);
+  const day = (d: Date) => formatInTimeZone(d, tz, "EEEEEE, d MMMM", { locale: ru });
+  const time = (d: Date) => formatInTimeZone(d, tz, "HH:mm");
+  if (finish <= start) return `${day(start)}, ${time(start)}`;
+  return day(start) === day(finish) ? `${day(start)}, ${time(start)}–${time(finish)}` : `${day(start)}, ${time(start)} — ${day(finish)}, ${time(finish)}`;
+}
+
+async function notifyStudio(
+  slug: string,
+  event: "new" | "cancel",
+  b: { bookingId: string; serviceName: string; start: string; finish: string },
+  deps: VaultDeps,
+): Promise<number> {
+  try {
+    const subs = await deps.store.pushList(slug);
+    if (!subs.length) return 0;
+    const when = formatSlot(b.start, b.finish, await studioTimezone(slug, deps));
+    const payload = {
+      title: event === "new" ? "Новая запись" : "Клиент отменил запись",
+      body: `${b.serviceName ? `${b.serviceName} · ` : ""}${when}`,
+      url: `/s/${slug}/kabinet`,
+      tag: `booking-${b.bookingId}`,
+    };
+    return await sendAll(subs, payload, deps);
+  } catch (e) {
+    console.error("notify", e);
+    return 0;
+  }
+}
+
+/** Разослать на телефоны; подписки, которых больше нет (404/410), удаляются. Возвращает число доставленных. */
+async function sendAll(subs: { endpoint: string; json: string }[], payload: PushPayload, deps: VaultDeps): Promise<number> {
+  if (!deps.sendPush) return 0;
+  const results = await Promise.allSettled(subs.map((s) => deps.sendPush!(s.json, JSON.stringify(payload))));
+  let sent = 0;
+  for (const [i, r] of results.entries()) {
+    const code = r.status === "fulfilled" ? r.value.statusCode : ((r.reason as { statusCode?: number }).statusCode ?? 0);
+    if (code >= 200 && code < 300) sent++;
+    else if (code === 404 || code === 410) await deps.store.pushRemove(subs[i].endpoint);
+    else console.error("push", code, r.status === "rejected" ? String(r.reason).slice(0, 200) : "");
+  }
+  return sent;
 }
 
 // ---------------------------------------------------------------- служебное

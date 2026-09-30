@@ -73,6 +73,14 @@ export interface DataApi {
   updateGalleryCaption(slug: string, id: string, caption: string): Promise<void>;
   removeGalleryItem(slug: string, id: string): Promise<void>;
   askOwnerAssistant(slug: string, messages: ChatMessage[]): Promise<AssistantReply>;
+
+  // уведомления на телефон владельца (Web Push через «сейф»); в тестовом режиме недоступны
+  /** открытый ключ VAPID, если уведомления настроены; иначе null */
+  pushKey: string | null;
+  pushSubscribe(slug: string, subscription: PushSubscriptionJSON): Promise<void>;
+  pushUnsubscribe(slug: string, endpoint: string): Promise<void>;
+  /** пробное уведомление на этот телефон; число доставленных */
+  pushTest(slug: string, endpoint: string): Promise<number>;
 }
 
 export type { GalleryItem };

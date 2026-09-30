@@ -3,6 +3,10 @@
   "private": true,
   "description": "«Сейф» контактов клиентов в Yandex Cloud (Cloud Functions + YDB): персональные данные хранятся в РФ",
   "dependencies": {
+    "web-push": "^3.6.7",
     "ydb-sdk": "^5"
+  },
+  "devDependencies": {
+    "@types/web-push": "^3.6.4"
   }
 }

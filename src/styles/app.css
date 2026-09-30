@@ -1322,3 +1322,28 @@ p {
     padding: 0 12px;
   }
 }
+
+/* ---------- уведомления на телефон (кабинет) ---------- */
+
+.push-card {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+.push-card-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.push-card-head svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.push-card h2 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.push-card p {
+  margin: 0;
+}

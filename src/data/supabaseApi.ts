@@ -416,6 +416,20 @@ export const supabaseApi: DataApi = {
     check(await sb().from("gallery_items").delete().eq("id", itemId));
   },
 
+  pushKey: VAULT_URL && import.meta.env.VITE_VAPID_PUBLIC_KEY ? import.meta.env.VITE_VAPID_PUBLIC_KEY : null,
+
+  async pushSubscribe(slug, subscription) {
+    await vault("pushSubscribe", { studioSlug: slug, subscription }, true);
+  },
+
+  async pushUnsubscribe(slug, endpoint) {
+    await vault("pushUnsubscribe", { studioSlug: slug, endpoint }, true);
+  },
+
+  async pushTest(slug, endpoint) {
+    return (await vault<{ sent: number }>("pushTest", { studioSlug: slug, endpoint }, true)).sent;
+  },
+
   async askOwnerAssistant(slug, messages) {
     const reply = (await invoke<{ reply: AssistantReply }>("owner-assistant", { studioSlug: slug, messages })).reply;
     if (!reply.labels) return reply;

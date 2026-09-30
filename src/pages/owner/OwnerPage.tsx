@@ -10,6 +10,7 @@ import { BookingsTab } from "./BookingsTab.tsx";
 import { GalleryTab } from "./GalleryTab.tsx";
 import { ManualBookingTab } from "./ManualBookingTab.tsx";
 import { ServicesTab } from "./ServicesTab.tsx";
+import { PushCard } from "./PushCard.tsx";
 import { StudioTab } from "./StudioTab.tsx";
 
 const TABS = [
@@ -48,6 +49,7 @@ export function OwnerPage() {
           Выйти ({session.data.login})
         </button>
       </div>
+      <PushCard />
       <div className="owner-tabs" role="tablist" style={{ marginTop: 16 }}>
         {TABS.map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>

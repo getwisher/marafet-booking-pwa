@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handle, type VaultEnv } from "../vault/src/handler.ts";
+import { formatSlot, handle, type SendPush, type VaultEnv } from "../vault/src/handler.ts";
 import { MemoryStore } from "../vault/src/contacts.ts";
 
 const env: VaultEnv = {
@@ -12,7 +12,12 @@ const env: VaultEnv = {
 const NOW = new Date("2026-10-01T05:00:00Z");
 const OWNER = "owner-token";
 const STUDIO_ID = "00000000-0000-4000-8000-00000000000a";
-const BOOKING = { id: "10000000-0000-4000-8000-000000000001", start: "2026-10-05T05:00:00.000Z" };
+const BOOKING = {
+  id: "10000000-0000-4000-8000-000000000001",
+  start: "2026-10-05T05:00:00.000Z",
+  finish: "2026-10-05T06:00:00.000Z",
+  serviceName: "Полоса на лобовое",
+};
 
 interface Call {
   url: string;
@@ -31,6 +36,7 @@ function fakeSupabase(opts: { bookStatus?: number; bookBody?: unknown; ownerOk?:
     const isOwner = headers.Authorization === `Bearer ${OWNER}` && opts.ownerOk !== false;
     if (url.endsWith("/functions/v1/book")) return ok(opts.bookBody ?? { booking: { ...BOOKING, contactRef: body.contactRef } }, opts.bookStatus ?? 201);
     if (url.endsWith("/auth/v1/user")) return isOwner ? ok({ id: "user-1" }) : ok({ msg: "bad jwt" }, 401);
+    if (url.includes("/rest/v1/studios?slug=eq.marafet45") && url.includes("select=timezone")) return ok([{ timezone: "Asia/Yekaterinburg" }]);
     if (url.includes("/rest/v1/studios?slug=eq.marafet45")) return ok(isOwner || headers.Authorization === "Bearer anon" ? [{ id: STUDIO_ID }] : []);
     if (url.includes("/rest/v1/studio_members")) return ok(isOwner ? [{ user_id: "user-1" }] : []);
     if (url.endsWith("/rest/v1/rpc/create_booking"))
@@ -179,3 +185,77 @@ describe("«сейф»: служебное", () => {
     expect(opt.headers["Access-Control-Allow-Origin"]).toBe("*");
   });
 });
+
+describe("«сейф»: уведомления на телефон владельца", () => {
+  const sub = (n: number) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/device-${n}`, keys: { p256dh: "p256dh-key-0123456789", auth: "auth-key-01" } });
+  const pushLog = () => {
+    const sent: { json: string; payload: Record<string, string> }[] = [];
+    const sendPush: SendPush = async (json, payload) => {
+      sent.push({ json, payload: JSON.parse(payload) });
+      return { statusCode: JSON.parse(json).endpoint.endsWith("gone") ? 410 : 201 };
+    };
+    return { sent, sendPush };
+  };
+
+  it("подписаться может только владелец студии", async () => {
+    const store = new MemoryStore();
+    const anon = await handle(post({ action: "pushSubscribe", studioSlug: "marafet45", subscription: sub(1) }), { store, env, fetch: fakeSupabase().fetch });
+    expect(anon.statusCode).toBe(401);
+    const ok = await handle(post({ action: "pushSubscribe", studioSlug: "marafet45", subscription: sub(1) }, { "X-Owner-Token": OWNER }), {
+      store,
+      env,
+      fetch: fakeSupabase().fetch,
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(await store.pushList("marafet45")).toHaveLength(1);
+  });
+
+  it("новая запись — уведомление на все телефоны студии, без имени и телефона клиента", async () => {
+    const store = new MemoryStore();
+    await store.pushAdd({ endpoint: sub(1).endpoint, studioSlug: "marafet45", json: JSON.stringify(sub(1)), createdAt: NOW });
+    await store.pushAdd({ endpoint: sub(2).endpoint, studioSlug: "marafet45", json: JSON.stringify(sub(2)), createdAt: NOW });
+    await store.pushAdd({ endpoint: "https://x.test/other", studioSlug: "other", json: JSON.stringify({ ...sub(3), endpoint: "https://x.test/other" }), createdAt: NOW });
+    const push = pushLog();
+    const r = await handle(post(bookBody), { store, env, fetch: fakeSupabase().fetch, sendPush: push.sendPush, now: () => NOW });
+    expect(r.statusCode).toBe(201);
+    expect(push.sent).toHaveLength(2);
+    expect(push.sent[0].payload).toEqual({
+      title: "Новая запись",
+      body: "Полоса на лобовое · пн, 5 октября, 10:00–11:00",
+      url: "/s/marafet45/kabinet",
+      tag: `booking-${BOOKING.id}`,
+    });
+    expect(JSON.stringify(push.sent)).not.toMatch(/Иван|919|А123/);
+  });
+
+  it("телефон отписался (410) — подписка удаляется; сбой уведомлений запись не ломает", async () => {
+    const store = new MemoryStore();
+    const gone = { ...sub(1), endpoint: "https://fcm.googleapis.com/fcm/send/gone" };
+    await store.pushAdd({ endpoint: gone.endpoint, studioSlug: "marafet45", json: JSON.stringify(gone), createdAt: NOW });
+    const push = pushLog();
+    expect((await handle(post(bookBody), { store, env, fetch: fakeSupabase().fetch, sendPush: push.sendPush, now: () => NOW })).statusCode).toBe(201);
+    expect(await store.pushList("marafet45")).toHaveLength(0);
+
+    await store.pushAdd({ endpoint: sub(1).endpoint, studioSlug: "marafet45", json: JSON.stringify(sub(1)), createdAt: NOW });
+    const broken: SendPush = async () => {
+      throw new Error("network");
+    };
+    expect((await handle(post({ ...bookBody, idempotencyKey: "20000000-0000-4000-8000-000000000009" }), { store: new MemoryStore(), env, fetch: fakeSupabase().fetch, sendPush: broken })).statusCode).toBe(201);
+  });
+
+  it("отмена клиентом — от Supabase только с секретом «сейфа»", async () => {
+    const store = new MemoryStore();
+    await store.pushAdd({ endpoint: sub(1).endpoint, studioSlug: "marafet45", json: JSON.stringify(sub(1)), createdAt: NOW });
+    const push = pushLog();
+    const body = { action: "notify", studioSlug: "marafet45", event: "cancel", bookingId: BOOKING.id, serviceName: "Химчистка салона", start: BOOKING.start, finish: "2026-10-05T10:00:00.000Z" };
+    expect((await handle(post(body), { store, env, fetch: fakeSupabase().fetch, sendPush: push.sendPush })).statusCode).toBe(403);
+    const r = await handle(post(body, { "x-vault-secret": "vault-secret" }), { store, env, fetch: fakeSupabase().fetch, sendPush: push.sendPush });
+    expect(JSON.parse(r.body)).toEqual({ sent: 1 });
+    expect(push.sent[0].payload).toMatchObject({ title: "Клиент отменил запись", body: "Химчистка салона · пн, 5 октября, 10:00–15:00" });
+  });
+
+  it("время — в поясе студии; работа на два дня — с датой окончания", () => {
+    expect(formatSlot("2026-10-05T05:00:00Z", "2026-10-06T08:00:00Z", "Asia/Yekaterinburg")).toBe("пн, 5 октября, 10:00 — вт, 6 октября, 13:00");
+  });
+});
+
