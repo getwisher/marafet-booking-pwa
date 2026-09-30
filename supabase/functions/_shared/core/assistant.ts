@@ -12,7 +12,7 @@ import { ru } from "date-fns/locale";
 import { formatPrice, formatRub, STATUS_LABEL, type BookingFull, type Payment } from "./booking.ts";
 import { scrubPersonal, type Pseudonyms } from "./privacy.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "./slots.ts";
-import { WEEKDAYS, type Service, type StudioConfig } from "./studioSchema.ts";
+import { safeHref, WEEKDAYS, type Service, type StudioConfig } from "./studioSchema.ts";
 
 export type AssistantAction =
   | { kind: "call"; label: string; href: string }
@@ -83,9 +83,8 @@ export function formatSlotHuman(startIso: string, timezone: string): string {
 
 function contactActions(studio: StudioInfo): AssistantAction[] {
   const a: AssistantAction[] = [{ kind: "call", label: "Позвонить", href: `tel:${studio.contacts.phoneE164}` }];
-  if (studio.contacts.vkMessage || studio.contacts.vk) {
-    a.push({ kind: "vk", label: "Написать в VK", href: (studio.contacts.vkMessage ?? studio.contacts.vk)! });
-  }
+  const vk = safeHref(studio.contacts.vkMessage ?? studio.contacts.vk);
+  if (vk) a.push({ kind: "vk", label: "Написать в VK", href: vk });
   return a;
 }
 
@@ -220,7 +219,7 @@ export async function answerClientFallback(
 
   if (RX.place.test(q) && matched.length === 0) {
     const actions: AssistantAction[] = [];
-    if (studio.contacts.mapUrl) actions.push({ kind: "route", label: "Маршрут", href: studio.contacts.mapUrl });
+    if (safeHref(studio.contacts.mapUrl)) actions.push({ kind: "route", label: "Маршрут", href: safeHref(studio.contacts.mapUrl)! });
     return {
       ...base,
       text: `Мы находимся по адресу: ${studio.city}, ${studio.address}. Работаем: ${describeSchedule(studio)}.`,

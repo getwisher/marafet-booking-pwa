@@ -94,3 +94,25 @@ describe("юридическое", () => {
     expect(studioSchema.safeParse({ ...marafet, legal: { ...legal, email: "" } }).success).toBe(false);
   });
 });
+
+describe("безопасность ссылок студии", () => {
+  it("схема не пропускает javascript:, data: и http", async () => {
+    for (const vk of ["javascript:alert(1)", "data:text/html,<script>1</script>", "http://vk.ru/x"]) {
+      expect(studioSchema.safeParse({ ...marafet, contacts: { ...marafet.contacts, vk } }).success).toBe(false);
+    }
+    const fonts = { ...marafet.brand.fonts, href: "https://evil.example/x.css" };
+    expect(studioSchema.safeParse({ ...marafet, brand: { ...marafet.brand, fonts } }).success).toBe(false);
+  });
+
+  it("при показе опасная ссылка отбрасывается, даже если попала в базу в обход схемы", async () => {
+    const { safeHref, safeFontsHref } = await import("../supabase/functions/_shared/core/studioSchema.ts");
+    expect(safeHref("javascript:alert(1)")).toBeUndefined();
+    expect(safeHref("JaVaScRiPt:alert(1)")).toBeUndefined();
+    expect(safeHref("data:text/html,x")).toBeUndefined();
+    expect(safeHref("http://vk.ru")).toBeUndefined();
+    expect(safeHref("https://vk.me/marafet_45")).toBe("https://vk.me/marafet_45");
+    expect(safeHref("tel:+79195846437")).toBe("tel:+79195846437");
+    expect(safeFontsHref("https://fonts.googleapis.com/css2?family=Manrope")).toBeDefined();
+    expect(safeFontsHref("https://evil.example/fonts.googleapis.com.css")).toBeUndefined();
+  });
+});

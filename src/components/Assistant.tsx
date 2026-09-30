@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { PaperPlaneRight, X } from "@phosphor-icons/react";
 import type { AssistantAction, AssistantReply, ChatMessage } from "@core/assistant.ts";
+import { safeHref } from "@core/studioSchema.ts";
 import { api } from "../data/index.ts";
 import { useStudioCtx } from "./StudioLayout.tsx";
 
@@ -107,7 +108,7 @@ export function AssistantChat({ mode, initialQuestion }: { mode: "client" | "own
                       {a.label}
                     </button>
                   ) : (
-                    <a key={j} className="btn btn-secondary btn-sm" href={a.href} target={a.kind === "call" ? undefined : "_blank"} rel="noreferrer">
+                    <a key={j} className="btn btn-secondary btn-sm" href={safeHref(a.href)} target={a.kind === "call" ? undefined : "_blank"} rel="noreferrer">
                       {a.label}
                     </a>
                   ),

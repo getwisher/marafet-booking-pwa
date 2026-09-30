@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ChatCircleText, MapPin, Phone } from "@phosphor-icons/react";
+import { safeHref } from "@core/studioSchema.ts";
 import type { Studio } from "../data/index.ts";
 
 /** Плавное появление при прокрутке; при «уменьшить движение» — сразу видно (см. CSS). */
@@ -33,20 +34,22 @@ export function Reveal({ children, className = "", as: Tag = "div" }: { children
   );
 }
 
-export function ContactButtons({ studio, route = false, size = "" }: { studio: Studio; route?: boolean; size?: "" | "btn-sm" }) {
+export function ContactButtons({ studio, route: showRoute = false, size = "" }: { studio: Studio; route?: boolean; size?: "" | "btn-sm" }) {
   const c = studio.contacts;
+  const vk = safeHref(c.vkMessage ?? c.vk);
+  const route = safeHref(c.mapUrl);
   return (
     <div className="btn-row">
       <a className={`btn btn-secondary ${size}`} href={`tel:${c.phoneE164}`}>
         <Phone size={20} weight="bold" aria-hidden /> Позвонить
       </a>
-      {(c.vkMessage ?? c.vk) && (
-        <a className={`btn btn-secondary ${size}`} href={c.vkMessage ?? c.vk} target="_blank" rel="noreferrer">
+      {vk && (
+        <a className={`btn btn-secondary ${size}`} href={vk} target="_blank" rel="noreferrer">
           <ChatCircleText size={20} weight="bold" aria-hidden /> Написать в VK
         </a>
       )}
-      {route && c.mapUrl && (
-        <a className={`btn btn-secondary ${size}`} href={c.mapUrl} target="_blank" rel="noreferrer">
+      {showRoute && route && (
+        <a className={`btn btn-secondary ${size}`} href={route} target="_blank" rel="noreferrer">
           <MapPin size={20} weight="bold" aria-hidden /> Маршрут
         </a>
       )}

@@ -6,8 +6,10 @@
  *   pnpm studio:publish <имя>            — загрузить студию в Supabase (нужен .env.local с SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY)
  *   pnpm studio:owner <имя> <почта>      — создать владельца (пароль пишется в .secrets/, не в консоль)
  *   pnpm studio:verify-url <ссылка>      — проверить готовую ссылку: страница, манифест, иконки, service worker, расчёт окон
+ *   pnpm studio:backup                   — резервная копия всех студий из Supabase в .secrets/backups/ (там данные клиентов —
+ *                                          папка не коммитится; хранятся последние 30 копий)
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from "node:fs";
 import { join, resolve, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
@@ -290,6 +292,33 @@ async function verifyUrl(url: string) {
   console.log("Ссылка готова.");
 }
 
+const BACKUP_TABLES = ["studios", "studio_members", "boxes", "services", "gallery_items", "bookings", "payments"] as const;
+const BACKUP_KEEP = 30;
+
+async function backup() {
+  const db = admin();
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const root = join(ROOT, ".secrets", "backups");
+  const dir = join(root, stamp);
+  mkdirSync(dir, { recursive: true });
+  console.log(`Резервная копия → .secrets/backups/${stamp}/`);
+  for (const table of BACKUP_TABLES) {
+    const rows: unknown[] = [];
+    for (let from = 0; ; from += 1000) {
+      const page = (await retry(table, async () => must(await db.from(table).select("*").range(from, from + 999), table))) as unknown[];
+      rows.push(...page);
+      if (page.length < 1000) break;
+    }
+    writeFileSync(join(dir, `${table}.json`), JSON.stringify(rows, null, 1));
+    ok(`${table}: ${rows.length}`);
+  }
+  // старые копии — прочь, чтобы данные клиентов не копились дольше нужного
+  const old = readdirSync(root).filter((d) => /^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}$/.test(d)).sort().slice(0, -BACKUP_KEEP);
+  for (const d of old) rmSync(join(root, d), { recursive: true, force: true });
+  if (old.length) ok(`удалены старые копии: ${old.length}`);
+  console.log("Готово. Фото студий не копируются — они восстанавливаются из tenants/ командой studio:publish.");
+}
+
 const [cmd, a, b] = process.argv.slice(2);
 switch (cmd) {
   case "new":
@@ -307,6 +336,9 @@ switch (cmd) {
   case "owner":
     if (!a || !b) fail("pnpm studio:owner <имя> <почта>");
     await owner(a, b);
+    break;
+  case "backup":
+    await backup();
     break;
   case "verify-url":
     if (!a) fail("pnpm studio:verify-url <https://…/s/<имя>/>");

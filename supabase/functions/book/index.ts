@@ -32,6 +32,30 @@ Deno.serve(
       throw new HttpError(429, "rate_limited", "Слишком много записей подряд. Позвоните в студию.");
     }
 
+    const [byPhone, lastHour] = await Promise.all([
+      db
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("studio_id", studio.id)
+        .eq("customer_phone", input.phone)
+        .in("status", ["booked", "arrived"])
+        .gte("starts_at", new Date().toISOString()),
+      db
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("studio_id", studio.id)
+        .eq("source", "online")
+        .gte("created_at", new Date(Date.now() - 3_600_000).toISOString()),
+    ]);
+    if (byPhone.error) throw byPhone.error;
+    if (lastHour.error) throw lastHour.error;
+    if ((byPhone.count ?? 0) >= LIMITS.bookingActivePerPhone) {
+      throw new HttpError(429, "too_many_active", "На этот номер уже есть несколько записей. Позвоните в студию — поможем.");
+    }
+    if ((lastHour.count ?? 0) >= LIMITS.bookingPerHourStudio) {
+      throw new HttpError(429, "rate_limited", "Сейчас много записей подряд. Позвоните в студию.");
+    }
+
     const service = studio.config.services.find((s) => s.id === input.serviceId && s.active && s.bookable);
     if (!service) throw new HttpError(404, "service_not_found");
     const start = new Date(input.start);

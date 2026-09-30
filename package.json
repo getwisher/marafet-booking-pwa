@@ -19,7 +19,8 @@
     "studio:check": "node scripts/studio.ts check",
     "studio:publish": "node scripts/studio.ts publish",
     "studio:owner": "node scripts/studio.ts owner",
-    "studio:verify-url": "node scripts/studio.ts verify-url"
+    "studio:verify-url": "node scripts/studio.ts verify-url",
+    "studio:backup": "node scripts/studio.ts backup"
   },
   "dependencies": {
     "@astryxdesign/core": "0.6.3",

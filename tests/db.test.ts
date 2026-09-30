@@ -19,6 +19,12 @@ create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
+create schema cron;
+create table cron.job (jobname text primary key, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$
+  insert into cron.job values (n, s, c) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command;
+  select 1::bigint
+$$;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `;
 
@@ -68,7 +74,8 @@ beforeAll(async () => {
   await db.exec(SUPABASE_STUBS);
   const dir = join(import.meta.dirname, "..", "supabase", "migrations");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
-    await db.exec(readFileSync(join(dir, f), "utf8"));
+    // pg_cron в PGlite нет — расписание подменено заглушкой cron.schedule выше
+    await db.exec(readFileSync(join(dir, f), "utf8").replace(/create extension if not exists pg_cron;/, ""));
   }
   await db.exec(GRANTS);
   await db.exec(`
@@ -217,5 +224,31 @@ describe("права (RLS)", () => {
   it("журнал обращений к модели недоступен клиентам", async () => {
     const r = await as("anon", null, `select count(*)::int n from public.ai_usage`);
     expect(r.rows[0].n).toBe(0);
+  });
+
+  it("старые записи и журнал помощника удаляются по сроку, свежие остаются", async () => {
+    const insert = (start: string) =>
+      as(
+        "service_role",
+        null,
+        `insert into public.bookings (studio_id, box_id, service_id, service_name, price_text, starts_at, finishes_at, blocked_until, customer_name, customer_phone, car)
+         values ($1, $2, $3, 'Химчистка', '1000 ₽', $4::timestamptz, $4::timestamptz + interval '1 hour', $4::timestamptz + interval '1 hour', 'Старый', '+79190000009', 'Lada') returning id`,
+        [ids.studioA, ids.box2, ids.service, start],
+      );
+    const old = (await insert(new Date(Date.now() - 4 * 365 * 864e5).toISOString())).rows[0].id;
+    const fresh = (await insert(new Date(Date.now() - 400 * 864e5).toISOString())).rows[0].id;
+    await as("service_role", null, `insert into public.payments (studio_id, booking_id, kind, amount) values ($1, $2, 'payment', 1000)`, [ids.studioA, old]);
+    await as("service_role", null, `insert into public.ai_usage (studio_id, scope, client_key, created_at) values ($1, 'client', 'k', now() - interval '100 days'), ($1, 'client', 'k', now())`, [ids.studioA]);
+
+    await expect(as("authenticated", ids.ownerA, `select public.purge_expired()`)).rejects.toThrow();
+    // pg_cron запускает чистку от владельца базы
+    await db.exec("reset role");
+    await db.query(`select public.purge_expired()`);
+
+    const left = await db.query<{ id: string }>(`select id from public.bookings where id = any($1::uuid[])`, [[old, fresh]]);
+    expect(left.rows.map((r) => r.id)).toEqual([fresh]);
+    expect((await db.query<{ n: number }>(`select count(*)::int n from public.payments where booking_id = $1`, [old])).rows[0].n).toBe(0);
+    expect((await db.query<{ n: number }>(`select count(*)::int n from public.ai_usage where client_key = 'k'`)).rows[0].n).toBe(1);
+    expect((await db.query<{ schedule: string }>(`select schedule from cron.job where jobname = 'purge-expired'`)).rows[0].schedule).toBe("17 3 * * *");
   });
 });

@@ -3,7 +3,7 @@
  * переопределяются теми же токенами, поэтому компоненты Astryx тоже в цветах студии.
  */
 import type { CSSProperties } from "react";
-import type { Brand } from "@core/studioSchema.ts";
+import { safeFontsHref, type Brand } from "@core/studioSchema.ts";
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -73,7 +73,7 @@ export function applyDocumentBrand(brand: Brand, title: string) {
     document.head.appendChild(meta);
   }
   meta.content = brand.colors.bg;
-  const href = brand.fonts.href;
+  const href = safeFontsHref(brand.fonts.href);
   if (href && !document.querySelector(`link[data-brand-fonts="${CSS.escape(href)}"]`)) {
     const pre = document.createElement("link");
     pre.rel = "preconnect";

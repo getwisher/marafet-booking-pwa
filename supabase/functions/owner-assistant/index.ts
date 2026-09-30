@@ -42,11 +42,12 @@ Deno.serve(
       timezone: tz,
       now: new Date(),
       async bookings(from, to) {
-        const [b, p] = await Promise.all([
-          db.from("bookings").select("*").eq("studio_id", studio.id).gte("starts_at", from).lt("starts_at", to).order("starts_at").returns<BookingRow[]>(),
-          db.from("payments").select("*").eq("studio_id", studio.id).returns<PaymentRow[]>(),
-        ]);
+        const b = await db.from("bookings").select("*").eq("studio_id", studio.id).gte("starts_at", from).lt("starts_at", to).order("starts_at").returns<BookingRow[]>();
         if (b.error) throw b.error;
+        const ids = (b.data ?? []).map((r) => r.id);
+        // оплаты только этих записей, а не всей истории студии
+        const p = ids.length ? await db.from("payments").select("*").in("booking_id", ids).returns<PaymentRow[]>() : { data: [], error: null };
+        if (p.error) throw p.error;
         return (b.data ?? []).map((r) => bookingFullFromRow(r, body.studioSlug, p.data ?? []));
       },
       async payments(from, to) {

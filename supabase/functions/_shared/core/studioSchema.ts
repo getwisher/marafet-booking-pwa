@@ -11,6 +11,8 @@ export type Weekday = (typeof WEEKDAYS)[number];
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Время в формате ЧЧ:ММ");
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Дата в формате ГГГГ-ММ-ДД");
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Цвет в формате #RRGGBB");
+/** Внешние ссылки студии — только https: javascript:/data:-ссылка в кнопке «Написать» выполнилась бы у клиента */
+const httpsUrl = z.url({ protocol: /^https$/, error: "Ссылка должна начинаться с https://" });
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,40}$/, "Латиница, цифры и дефис");
 
 export const dayHoursSchema = z
@@ -88,7 +90,7 @@ export const brandSchema = z.object({
     heading: z.string().min(2),
     body: z.string().min(2),
     /** ссылка на Google Fonts css2 (необязательно) */
-    href: z.url().optional(),
+    href: z.url({ protocol: /^https$/, hostname: /^fonts\.googleapis\.com$/, error: "Шрифты — только ссылка Google Fonts" }).optional(),
   }),
   /** радиус кнопок и карточек, px */
   radius: z.number().int().min(0).max(24),
@@ -119,10 +121,10 @@ export const studioSchema = z.object({
   contacts: z.object({
     phoneDisplay: z.string().min(5),
     phoneE164: z.string().regex(/^\+\d{10,15}$/),
-    vk: z.url().optional(),
-    vkMessage: z.url().optional(),
-    telegram: z.url().optional(),
-    mapUrl: z.url().optional(),
+    vk: httpsUrl.optional(),
+    vkMessage: httpsUrl.optional(),
+    telegram: httpsUrl.optional(),
+    mapUrl: httpsUrl.optional(),
   }),
   brand: brandSchema,
   /** реквизиты для политики конфиденциальности (оператор персональных данных — студия). Обязательны для status: ready */
@@ -213,4 +215,24 @@ export function brandContrastIssues(brand: Brand): string[] {
   return pairs
     .filter(([, fg, bg]) => contrastRatio(fg, bg) < 4.5)
     .map(([label, fg, bg]) => `${label}: контраст ${contrastRatio(fg, bg).toFixed(2)}:1 < 4.5:1 (${fg} на ${bg})`);
+}
+
+/**
+ * Защита при показе: настройки владелец может записать и в обход проверки схемы (прямой запрос к базе),
+ * поэтому ссылки проверяются ещё раз перед тем, как попасть в href. Разрешены https и tel.
+ */
+export function safeHref(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  if (/^tel:\+?\d{5,15}$/.test(url)) return url;
+  try {
+    return new URL(url).protocol === "https:" ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Таблица стилей шрифтов — только с Google Fonts (чужой CSS мог бы менять страницу записи). */
+export function safeFontsHref(url: string | undefined): string | undefined {
+  const u = safeHref(url);
+  return u && new URL(u).hostname === "fonts.googleapis.com" ? u : undefined;
 }

@@ -1,7 +1,7 @@
 /**
  * Лимиты частоты и расходов на модель. Настраиваются секретами функций:
  *   AI_CLIENT_PER_10MIN (15), AI_OWNER_PER_10MIN (40), AI_DAILY_TOKENS_PER_STUDIO (150000),
- *   BOOKING_PER_10MIN (8).
+ *   BOOKING_PER_10MIN (8), BOOKING_ACTIVE_PER_PHONE (3), BOOKING_PER_HOUR_STUDIO (30).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -15,6 +15,9 @@ export const LIMITS = {
   ownerPer10Min: num("AI_OWNER_PER_10MIN", 40),
   dailyTokensPerStudio: num("AI_DAILY_TOKENS_PER_STUDIO", 150_000),
   bookingPer10Min: num("BOOKING_PER_10MIN", 8),
+  // не зависят от IP (его можно подменить): спам не займёт весь график студии
+  bookingActivePerPhone: num("BOOKING_ACTIVE_PER_PHONE", 3),
+  bookingPerHourStudio: num("BOOKING_PER_HOUR_STUDIO", 30),
 };
 
 type Scope = "client" | "owner" | "booking";

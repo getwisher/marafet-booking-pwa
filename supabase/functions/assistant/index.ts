@@ -15,6 +15,7 @@ import {
   type ClientToolContext,
 } from "../_shared/core/assistant.ts";
 import { scrubPersonal } from "../_shared/core/privacy.ts";
+import { safeHref } from "../_shared/core/studioSchema.ts";
 import { findNearestSlots, nextDate, zonedInstant } from "../_shared/core/slots.ts";
 import { activeBoxIds, loadBusy, loadStudio, serviceClient, slotRules } from "../_shared/server/db.ts";
 import { clientKey, handler, HttpError, json, parseBody } from "../_shared/server/http.ts";
@@ -79,7 +80,8 @@ Deno.serve(
       const serviceId = (slotCall && c.services.find((s) => s.name === (slotCall.result as { service?: string }).service)?.id) || undefined;
       if (slots?.length && serviceId) actions.push({ kind: "book", label: "Выбрать время и записаться", serviceId, start: slots[0].start });
       actions.push({ kind: "call", label: "Позвонить", href: `tel:${c.contacts.phoneE164}` });
-      if (c.contacts.vkMessage ?? c.contacts.vk) actions.push({ kind: "vk", label: "Написать в VK", href: (c.contacts.vkMessage ?? c.contacts.vk)! });
+      const vk = safeHref(c.contacts.vkMessage ?? c.contacts.vk);
+      if (vk) actions.push({ kind: "vk", label: "Написать в VK", href: vk });
       const reply: AssistantReply = { text: result.text, actions, suggestions: [], mode: "ai" };
       return json(req, { reply });
     } catch (e) {
