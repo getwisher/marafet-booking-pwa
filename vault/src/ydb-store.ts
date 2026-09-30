@@ -1,21 +1,64 @@
-/** Хранилище контактов в YDB (Yandex Cloud, РФ). В функции — вход через метаданные её сервисного аккаунта. */
-import { Driver, MetadataAuthService, TokenAuthService, TypedData, TypedValues, Types, type IAuthService, type TableSession } from "ydb-sdk";
+/**
+ * Хранилище контактов в YDB (Yandex Cloud, РФ). В функции — вход токеном её сервисного аккаунта, который
+ * Yandex Cloud передаёт в каждом вызове (context.token). MetadataAuthService не подходит: ему нужен
+ * отдельный пакет @yandex-cloud/nodejs-sdk, без него подключение молча не поднимается.
+ */
+import { Column, Driver, TableDescription, TokenAuthService, TypedData, TypedValues, Types, type IAuthService, type TableSession } from "ydb-sdk";
 import type { Contact, ContactStore } from "./contacts.ts";
 
-export { CREATE_TABLE_YQL } from "./contacts.ts";
 export { Driver, TokenAuthService };
+
+/** Токен, который обновляется каждым вызовом функции (у TokenAuthService он неизменяемый). */
+export class ContextTokenAuth implements IAuthService {
+  token = "";
+  getAuthMetadata() {
+    return new TokenAuthService(this.token).getAuthMetadata();
+  }
+}
+
+/** Таблица contacts (DDL в YDB — отдельным вызовом, не запросом); TTL: строка удаляется, когда наступает expires_at. */
+export async function createContactsTable(driver: Driver): Promise<"created" | "exists"> {
+  const text = Types.optional(Types.UTF8);
+  const time = Types.optional(Types.TIMESTAMP);
+  const description = new TableDescription()
+    .withColumns(
+      new Column("id", Types.UTF8),
+      new Column("studio_slug", text),
+      new Column("booking_id", text),
+      new Column("name", text),
+      new Column("phone", text),
+      new Column("comment", text),
+      new Column("created_at", time),
+      new Column("expires_at", time),
+    )
+    .withPrimaryKey("id")
+    .withTtl("expires_at", 0);
+  return driver.tableClient.withSessionRetry(async (s) => {
+    try {
+      await s.describeTable("contacts");
+      return "exists" as const;
+    } catch {
+      await s.createTable("contacts", description);
+      return "created" as const;
+    }
+  });
+}
 
 export class YdbStore implements ContactStore {
   private driver: Driver;
   private ready: Promise<boolean>;
 
-  constructor(endpoint: string, database: string, authService: IAuthService = new MetadataAuthService()) {
+  constructor(endpoint: string, database: string, authService: IAuthService) {
     this.driver = new Driver({ endpoint, database, authService });
     this.ready = this.driver.ready(10_000);
   }
 
   close() {
     return this.driver.destroy();
+  }
+
+  isReady(): Promise<boolean> {
+    return this.ready.catch(() => false);
   }
 
   private async run<T>(fn: (s: TableSession) => Promise<T>): Promise<T> {

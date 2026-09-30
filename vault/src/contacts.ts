@@ -43,17 +43,3 @@ export class MemoryStore implements ContactStore {
   }
 }
 
-/** Таблица: contacts(id Utf8 PK, studio_slug, booking_id?, name, phone, comment, created_at, expires_at) + TTL по expires_at. */
-export const CREATE_TABLE_YQL = `
-CREATE TABLE contacts (
-  id Utf8 NOT NULL,
-  studio_slug Utf8 NOT NULL,
-  booking_id Utf8,
-  name Utf8 NOT NULL,
-  phone Utf8 NOT NULL,
-  comment Utf8 NOT NULL,
-  created_at Timestamp NOT NULL,
-  expires_at Timestamp NOT NULL,
-  PRIMARY KEY (id)
-) WITH (TTL = Interval("PT0S") ON expires_at);
-`;

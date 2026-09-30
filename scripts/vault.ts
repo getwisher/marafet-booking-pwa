@@ -17,7 +17,7 @@ import { join, resolve } from "node:path";
 import { randomBytes, createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 // ydb-sdk стоит в vault/node_modules (npm install --prefix vault) — берём через модуль «сейфа»
-import { CREATE_TABLE_YQL, Driver, TokenAuthService, YdbStore } from "../vault/src/ydb-store.ts";
+import { createContactsTable, Driver, TokenAuthService, YdbStore } from "../vault/src/ydb-store.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SECRETS = join(ROOT, ".secrets");
@@ -26,6 +26,9 @@ const SUPABASE_ENV = join(SECRETS, "vault-supabase.env");
 const NAME = { sa: "marafet-vault", db: "marafet-vault", fn: "marafet-vault", trigger: "marafet-wake" };
 
 for (const f of [".env.local", ".env"]) if (existsSync(join(ROOT, f))) process.loadEnvFile(join(ROOT, f));
+
+// Яндекс — в РФ, ходим напрямую: через локальный прокси/VPN соединение с YDB (gRPC) не проходит
+for (const k of ["NO_PROXY", "no_proxy"]) process.env[k] = [process.env[k], ".yandexcloud.net", ".yandex.net"].filter(Boolean).join(",");
 
 const ok = (s: string) => console.log(`  ✓ ${s}`);
 const fail = (s: string): never => {
@@ -100,8 +103,7 @@ async function setup() {
   const [endpoint, database] = parseYdb(db.endpoint);
   ok(`база YDB ${NAME.db}`);
 
-  await createTable(endpoint, database);
-  ok("таблица contacts (срок хранения — TTL по expires_at)");
+  ok(`таблица contacts: ${(await createTable(endpoint, database)) === "created" ? "создана" : "уже есть"} (срок хранения — TTL по expires_at)`);
 
   // секреты: общий с Supabase, ключ хэша телефона, ключ выгрузки
   const secrets = readEnvFile(VAULT_ENV);
@@ -191,15 +193,7 @@ async function withDriver<T>(endpoint: string, database: string, fn: (d: Driver)
 }
 
 async function createTable(endpoint: string, database: string) {
-  await withDriver(endpoint, database, async (d) => {
-    await d.tableClient.withSessionRetry(async (s) => {
-      try {
-        await s.executeQuery(CREATE_TABLE_YQL.replace("CREATE TABLE contacts", "CREATE TABLE IF NOT EXISTS contacts"));
-      } catch (e) {
-        if (!/already exists/i.test(String(e))) throw e;
-      }
-    });
-  });
+  return withDriver(endpoint, database, (d) => createContactsTable(d));
 }
 
 /** Контакты записей, созданных до «сейфа»: в YDB, затем стереть в Supabase. */

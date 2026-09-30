@@ -53,6 +53,15 @@ live-check 16/16. Тесты: Vitest 49, Playwright 12/12.
   Cloud.ru отклонён: бесплатная ВМ недоступна зарегистрированным после 30.06.2026 (~633 ₽/мес).
   Урок: условия бесплатных тарифов проверять по официальной документации, включая даты регистрации.
 - Сделано: запись одним запросом (дни приходят с окнами, предзагрузка по касанию) — пауза одна, ~1,5–2 с.
+- «Сейф» создан 2026-09-30 (`pnpm vault:setup`): каталог default b1grvfkb5ln4v8oq445d, SA/БД/функция `marafet-vault`,
+  таймер `marafet-wake`, URL функции — VITE_VAULT_URL в .env.local; секреты — .secrets/vault*.env.
+  Проверено в облаке: контакт в YDB → Supabase → при отказе контакт удаляется.
+  Ждёт Кирилла (агенту деплой в Supabase запрещён): `npx.cmd supabase db push`;
+  `npx.cmd supabase secrets set --env-file .secrets/vault-supabase.env`;
+  `npx.cmd supabase functions deploy book owner-assistant slots assistant`; затем агент: `pnpm vault:migrate`, cloud e2e.
+  Грабли: у Кирилла локальный прокси 127.0.0.1:10809 (VPN) — gRPC к YDB через него не идёт, scripts/vault.ts
+  добавляет .yandexcloud.net в NO_PROXY. В функции вход в YDB — токен из context (MetadataAuthService требует
+  @yandex-cloud/nodejs-sdk и без него молча не подключается).
 
 ## Проверка безопасности 2026-09-30 (ручной разбор миграций, функций, фронта)
 - Закрыто: ссылки студии только https (javascript:/data: в кнопке VK выполнились бы у клиента), шрифты только
