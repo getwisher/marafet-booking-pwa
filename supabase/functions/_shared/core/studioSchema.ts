@@ -89,8 +89,6 @@ export const brandSchema = z.object({
   fonts: z.object({
     heading: z.string().min(2),
     body: z.string().min(2),
-    /** ссылка на Google Fonts css2 (необязательно) */
-    href: z.url({ protocol: /^https$/, hostname: /^fonts\.googleapis\.com$/, error: "Шрифты — только ссылка Google Fonts" }).optional(),
   }),
   /** радиус кнопок и карточек, px */
   radius: z.number().int().min(0).max(24),
@@ -229,10 +227,4 @@ export function safeHref(url: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/** Таблица стилей шрифтов — только с Google Fonts (чужой CSS мог бы менять страницу записи). */
-export function safeFontsHref(url: string | undefined): string | undefined {
-  const u = safeHref(url);
-  return u && new URL(u).hostname === "fonts.googleapis.com" ? u : undefined;
 }

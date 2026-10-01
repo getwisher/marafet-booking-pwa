@@ -42,11 +42,6 @@ export default defineConfig({
             options: { cacheName: "images", expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 } },
           },
           {
-            urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com",
-            handler: "StaleWhileRevalidate",
-            options: { cacheName: "fonts", expiration: { maxEntries: 30 } },
-          },
-          {
             // публичные данные студии (услуги, цены, фото) — показываем из кэша без сети
             urlPattern: ({ url, request }) => request.method === "GET" && url.pathname.startsWith("/rest/v1/"),
             handler: "NetworkFirst",

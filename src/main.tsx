@@ -6,6 +6,7 @@ import { registerSW } from "virtual:pwa-register";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@astryxdesign/theme-neutral/theme.css";
+import "./styles/fonts.css";
 import "./styles/app.css";
 import { App } from "./App.tsx";
 

@@ -37,7 +37,6 @@ export default defineStudio({
     fonts: {
       heading: "Manrope",
       body: "Manrope",
-      href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap",
     },
     radius: 8,
     logo: "logo.png",
