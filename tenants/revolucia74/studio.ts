@@ -29,10 +29,10 @@ export default defineStudio({
       "border": "#E4D8CF",
       "text": "#2A2024",
       "textMuted": "#6B5C62",
-      "primary": "#B03A48",
-      "primaryHover": "#962F3C",
+      "primary": "#A23B8F",
+      "primaryHover": "#8A327A",
       "onPrimary": "#FFFFFF",
-      "accent": "#B03A48"
+      "accent": "#8A327A"
     },
     "glassTint": "rgba(251, 247, 244, 0.82)",
     "fonts": {
@@ -155,7 +155,20 @@ export default defineStudio({
       "durationMinutes": 240
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "foto-1",
+      "photo": "photos/g1.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Революция — окрашивание волос"
+    },
+    {
+      "id": "foto-2",
+      "photo": "photos/g2.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Революция — окрашивание волос"
+    }
+  ],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",

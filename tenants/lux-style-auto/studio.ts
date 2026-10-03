@@ -27,10 +27,10 @@ export default defineStudio({
       "border": "#3A3E43",
       "text": "#F2EEE6",
       "textMuted": "#B4B0A8",
-      "primary": "#1F6FEB",
-      "primaryHover": "#1A5CC6",
-      "onPrimary": "#FFFFFF",
-      "accent": "#A8CBFF"
+      "primary": "#A99605",
+      "primaryHover": "#B8A932",
+      "onPrimary": "#16130A",
+      "accent": "#D4CB82"
     },
     "glassTint": "rgba(18, 19, 21, 0.78)",
     "fonts": {
@@ -206,7 +206,32 @@ export default defineStudio({
       "durationMinutes": 180
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "foto-1",
+      "photo": "photos/g1.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Lux Style Auto"
+    },
+    {
+      "id": "foto-2",
+      "photo": "photos/g2.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Lux Style Auto"
+    },
+    {
+      "id": "foto-3",
+      "photo": "photos/g3.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Lux Style Auto"
+    },
+    {
+      "id": "foto-4",
+      "photo": "photos/g4.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Lux Style Auto"
+    }
+  ],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",

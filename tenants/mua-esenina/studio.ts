@@ -146,7 +146,32 @@ export default defineStudio({
       "durationMinutes": 90
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "foto-1",
+      "photo": "photos/g1.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Мария Есенина — визажист"
+    },
+    {
+      "id": "foto-2",
+      "photo": "photos/g2.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Мария Есенина — визажист"
+    },
+    {
+      "id": "foto-3",
+      "photo": "photos/g3.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Мария Есенина — визажист"
+    },
+    {
+      "id": "foto-4",
+      "photo": "photos/g4.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы Мария Есенина — визажист"
+    }
+  ],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",
