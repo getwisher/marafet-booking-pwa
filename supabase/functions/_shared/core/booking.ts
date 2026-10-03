@@ -109,6 +109,7 @@ export function formatRub(n: number): string {
 }
 
 export function formatPrice(p: Price): string {
+  if (p.amount === 0 && !p.to) return "цена по запросу";
   if (p.to) return `${rub.format(p.amount)}–${rub.format(p.to)} ₽`;
   return `${p.from ? "от " : ""}${rub.format(p.amount)} ₽`;
 }
