@@ -259,7 +259,32 @@ export default defineStudio({
       "durationMinutes": 150
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "foto-1",
+      "photo": "photos/g1.jpg",
+      "caption": "Команда клуба красоты",
+      "alt": "Команда клуба красоты, Клуб Красоты АПИ"
+    },
+    {
+      "id": "foto-2",
+      "photo": "photos/g2.jpg",
+      "caption": "Специалист клуба",
+      "alt": "Специалист клуба, Клуб Красоты АПИ"
+    },
+    {
+      "id": "foto-3",
+      "photo": "photos/g3.jpg",
+      "caption": "Специалист клуба",
+      "alt": "Специалист клуба, Клуб Красоты АПИ"
+    },
+    {
+      "id": "foto-4",
+      "photo": "photos/g4.jpg",
+      "caption": "Специалист клуба",
+      "alt": "Специалист клуба, Клуб Красоты АПИ"
+    }
+  ],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",
