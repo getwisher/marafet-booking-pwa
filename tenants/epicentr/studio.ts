@@ -3,6 +3,7 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 
 export default defineStudio({
   "slug": "epicentr",
+  "niche": "beauty",
   "status": "sample",
   "sampleNote": "Студии работают в нескольких городах (Пермь, Березники, Соликамск, Миасс) — здесь показан адрес в Березниках. График, число мастеров, длительность процедур и цены (кроме указанных в группе ВК) — типовые, салон их ещё не подтвердил.",
   "name": "ЭПИцентр",

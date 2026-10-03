@@ -1,3 +1,4 @@
+import { priceClass } from "../lib/price.ts";
 import { Link } from "react-router";
 import { formatDuration, formatPrice } from "@core/booking.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
@@ -27,7 +28,7 @@ export function ServicesPage() {
               .map((s) => (
                 <div key={s.id} className="price-row">
                   <span className="name">{s.name}</span>
-                  <span className="price">{formatPrice(s.price)}</span>
+                  <span className={priceClass(s.price)}>{formatPrice(s.price)}</span>
                   {s.description && <span className="desc">{s.description}</span>}
                   <span className="meta">
                     {s.bookable ? (

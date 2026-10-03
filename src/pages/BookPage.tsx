@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { customerSchema, formatDuration, formatPrice } from "@core/booking.ts";
+import { priceClass } from "../lib/price.ts";
 import { localDate } from "@core/slots.ts";
 import { useDays, usePrefetchDays, useSlots } from "../data/hooks.ts";
 import { api, ApiError } from "../data/index.ts";
@@ -30,7 +31,8 @@ export function BookPage() {
   const [date, setDate] = useState<string | undefined>(presetStart ? localDate(new Date(presetStart), tz) : undefined);
   const [start, setStart] = useState<string | undefined>(presetStart);
   const [step, setStep] = useState<Step>(service ? 1 : 0);
-  const [form, setForm] = useState({ name: "", phone: "", car: "", comment: "" });
+  const beauty = studio.niche === "beauty";
+  const [form, setForm] = useState({ name: "", phone: "", car: beauty ? "Без уточнений" : "", comment: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -150,10 +152,10 @@ export function BookPage() {
                       onClick={() => pickService(s.id)}
                     >
                       <span className="name">{s.name}</span>
-                      <span className="price">{formatPrice(s.price)}</span>
+                      <span className={priceClass(s.price)}>{formatPrice(s.price)}</span>
                       <span className="meta">
                         {formatDuration(s.durationMinutes, s.multiDay)}
-                        {s.multiDay && s.durationMinutes > 600 ? " · машина остаётся в боксе" : ""}
+                        {s.multiDay && s.durationMinutes > 600 ? (beauty ? " · на несколько визитов" : " · машина остаётся в боксе") : ""}
                       </span>
                     </button>
                   ))}
@@ -271,9 +273,11 @@ export function BookPage() {
                 aria-invalid={!!errors.phone}
               />
             </Field>
-            <Field id="b-car" label="Автомобиль" error={errors.car} hint="Марка и модель, например Kia Rio">
-              <input id="b-car" value={form.car} onChange={set("car")} aria-invalid={!!errors.car} />
-            </Field>
+            {!beauty && (
+              <Field id="b-car" label="Автомобиль" error={errors.car} hint="Марка и модель, например Kia Rio">
+                <input id="b-car" value={form.car} onChange={set("car")} aria-invalid={!!errors.car} />
+              </Field>
+            )}
             <Field id="b-comment" label="Комментарий (необязательно)" error={errors.comment}>
               <textarea id="b-comment" value={form.comment} onChange={set("comment")} maxLength={300} />
             </Field>

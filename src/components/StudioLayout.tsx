@@ -65,9 +65,12 @@ export function StudioLayout() {
         <div className="studio-root" style={brandStyle(studio.brand)}>
           {studio.status === "sample" && (
             <div className="sample-banner" role="note">
-              <div className="container">
-                <strong>Образец.</strong> {studio.sampleNote ?? "Данные записи типовые и ещё не подтверждены студией."}
-              </div>
+              <details className="container">
+                <summary>
+                  <strong>Образец сайта</strong> · цены и график ориентировочные <span className="sample-more">подробнее</span>
+                </summary>
+                <p>{studio.sampleNote ?? "Данные записи типовые и ещё не подтверждены студией."}</p>
+              </details>
             </div>
           )}
           <header className="topbar">

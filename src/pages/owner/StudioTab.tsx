@@ -149,7 +149,7 @@ export function StudioTab() {
           ))}
         </div>
         <div className="inline-form">
-          <Field id="st-buffer" label="Подготовка между машинами, мин">
+          <Field id="st-buffer" label={studio.niche === "beauty" ? "Пауза между клиентами, мин" : "Подготовка между машинами, мин"}>
             <input
               id="st-buffer"
               inputMode="numeric"
@@ -231,7 +231,7 @@ export function StudioTab() {
       </div>
 
       <section className="card form-grid">
-        <h2 style={{ fontSize: 20 }}>Боксы</h2>
+        <h2 style={{ fontSize: 20 }}>{studio.niche === "beauty" ? "Мастера и кабинеты" : "Боксы"}</h2>
         {boxes.map((b, i) => (
           <div key={b.id} className="inline-form" style={{ alignItems: "center" }}>
             <Field id={`box-${i}`} label="Название">
@@ -243,11 +243,11 @@ export function StudioTab() {
           </div>
         ))}
         <div className="btn-row">
-          <button className="btn btn-secondary btn-sm" onClick={() => setBoxes([...boxes, { id: `box-${Date.now().toString(36)}`, name: `Бокс ${boxes.length + 1}`, active: true }])}>
-            Добавить бокс
+          <button className="btn btn-secondary btn-sm" onClick={() => setBoxes([...boxes, { id: `box-${Date.now().toString(36)}`, name: `${studio.niche === "beauty" ? "Мастер" : "Бокс"} ${boxes.length + 1}`, active: true }])}>
+            {studio.niche === "beauty" ? "Добавить мастера" : "Добавить бокс"}
           </button>
           <button className="btn btn-primary btn-sm" onClick={() => saveBoxes.mutate(undefined, report)} disabled={saveBoxes.isPending}>
-            Сохранить боксы
+            {studio.niche === "beauty" ? "Сохранить" : "Сохранить боксы"}
           </button>
         </div>
       </section>

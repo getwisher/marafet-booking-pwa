@@ -4,11 +4,11 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 export default defineStudio({
   "slug": "api-chelyabinsk",
   "status": "sample",
-  "sampleNote": "Цены на процедуры в группе не опубликованы (их присылают в сообщениях) — указано «по запросу». График и длительность типовые, салон их не подтвердил.",
+  "sampleNote": "Образец сайта: цены на процедуры в группе не опубликованы (их присылают в сообщениях), график и длительность ориентировочные.",
   "name": "Клуб Красоты АПИ",
   "shortName": "Клуб красоты АПИ",
   "tagline": "Косметология, массаж, маникюр и аппаратные процедуры",
-  "description": "Косметологический центр с медицинской лицензией, работаем с 1999 года. Аппаратные технологии, инъекционные процедуры, пилинги, процедуры по лицу и телу, ногтевой сервис, перманентный макияж. Бесплатная гостевая парковка.",
+  "description": "Косметология, массаж и аппаратные процедуры. Медицинская лицензия, работаем с 1999 года.",
   "city": "Челябинск",
   "address": "ул. Васенко, 4а",
   "timezone": "Asia/Yekaterinburg",
@@ -27,32 +27,32 @@ export default defineStudio({
       "border": "#E4D8CF",
       "text": "#2A2024",
       "textMuted": "#6B5C62",
-      "primary": "#D4A992",
-      "primaryHover": "#DCB8A6",
-      "onPrimary": "#16130A",
-      "accent": "#8A6652"
+      "primary": "#9A6A52",
+      "primaryHover": "#855A45",
+      "onPrimary": "#FFFFFF",
+      "accent": "#8A5A44"
     },
     "glassTint": "rgba(251, 247, 244, 0.82)",
     "fonts": {
       "heading": "Manrope",
       "body": "Manrope"
     },
-    "radius": 8,
+    "radius": 14,
     "logo": "logo.png",
     "heroPhoto": "photos/hero.jpg"
   },
   "infoCards": [
     {
-      "title": "С 1999 года",
-      "text": "Более 20 лет заботимся о красоте клиентов, у центра есть медицинская лицензия."
+      "title": "Работаем с 1999 года",
+      "text": "Более 25 лет заботимся о красоте клиентов, 73% приходят по рекомендации."
     },
     {
-      "title": "Консультация",
-      "text": "Консультация 950 ₽, при записи на процедуру — бесплатно."
+      "title": "Медицинская лицензия",
+      "text": "Профессиональный косметологический центр: аппаратные технологии, инъекции, пилинги."
     },
     {
       "title": "Акции 3 + 1",
-      "text": "С 5 по 25 октября: пилинги, биоревитализация, игольчатый радиолифтинг и фотоомоложение — четвёртая процедура в подарок."
+      "text": "С 5 по 25 октября: пилинги, биоревитализация, радиолифтинг и фотоомоложение — четвёртая процедура в подарок."
     }
   ],
   "booking": {
@@ -141,7 +141,7 @@ export default defineStudio({
       "id": "zolotoy-kollagen",
       "name": "Биоревитализация: золотой коллаген",
       "category": "Лицо",
-      "description": "",
+      "description": "Биоревитализация с золотым коллагеном: увлажнение и упругость кожи.",
       "price": {
         "amount": 0,
         "from": false
@@ -152,7 +152,7 @@ export default defineStudio({
       "id": "global-nad",
       "name": "Биоревитализация: Global NAD+",
       "category": "Лицо",
-      "description": "",
+      "description": "Биоревитализация препаратом Global NAD+: восстановление и сияние кожи.",
       "price": {
         "amount": 0,
         "from": false
@@ -163,7 +163,7 @@ export default defineStudio({
       "id": "problemnaya-kozha",
       "name": "Биоревитализация для проблемной кожи",
       "category": "Лицо",
-      "description": "",
+      "description": "Подбирается косметологом для проблемной кожи.",
       "price": {
         "amount": 0,
         "from": false
@@ -196,7 +196,7 @@ export default defineStudio({
       "id": "ultraformer",
       "name": "Ультразвуковой лифтинг UltraFormer MPT",
       "category": "Аппаратная косметология",
-      "description": "",
+      "description": "Микрофокусированный ультразвук: лифтинг без операции.",
       "price": {
         "amount": 0,
         "from": false
@@ -207,7 +207,18 @@ export default defineStudio({
       "id": "inekcii",
       "name": "Инъекционные процедуры",
       "category": "Инъекции",
-      "description": "",
+      "description": "Процедуры подберёт косметолог на консультации.",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 60
+    },
+    {
+      "id": "massazh",
+      "name": "Массаж",
+      "category": "Тело",
+      "description": "Массаж лица и тела, программа подбирается на консультации.",
       "price": {
         "amount": 0,
         "from": false
@@ -218,7 +229,7 @@ export default defineStudio({
       "id": "telo",
       "name": "Услуги по телу",
       "category": "Тело",
-      "description": "",
+      "description": "Массаж и аппаратные процедуры для тела.",
       "price": {
         "amount": 0,
         "from": false
@@ -229,7 +240,7 @@ export default defineStudio({
       "id": "nogti",
       "name": "Ногтевой сервис",
       "category": "Ногти",
-      "description": "",
+      "description": "Маникюр, педикюр и покрытие.",
       "price": {
         "amount": 0,
         "from": false
@@ -240,7 +251,7 @@ export default defineStudio({
       "id": "permanent",
       "name": "Перманентный макияж",
       "category": "Перманентный макияж",
-      "description": "",
+      "description": "Перманентный макияж бровей, губ и век.",
       "price": {
         "amount": 0,
         "from": false
@@ -248,26 +259,7 @@ export default defineStudio({
       "durationMinutes": 150
     }
   ],
-  "gallery": [
-    {
-      "id": "foto-1",
-      "photo": "photos/g1.jpg",
-      "caption": "Фото из группы салона ВКонтакте",
-      "alt": "Фото из группы Клуб Красоты АПИ"
-    },
-    {
-      "id": "foto-2",
-      "photo": "photos/g2.jpg",
-      "caption": "Фото из группы салона ВКонтакте",
-      "alt": "Фото из группы Клуб Красоты АПИ"
-    },
-    {
-      "id": "foto-3",
-      "photo": "photos/g3.jpg",
-      "caption": "Фото из группы салона ВКонтакте",
-      "alt": "Фото из группы Клуб Красоты АПИ"
-    }
-  ],
+  "gallery": [],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",
@@ -278,5 +270,6 @@ export default defineStudio({
   "pwa": {
     "shortName": "Клуб красоты",
     "icon": "logo.png"
-  }
+  },
+  "niche": "beauty"
 });

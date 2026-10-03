@@ -12,7 +12,8 @@ export function ManualBookingTab({ onDone }: { onDone: () => void }) {
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
   const [date, setDate] = useState(localDate(new Date(), studio.timezone));
   const [start, setStart] = useState("");
-  const [form, setForm] = useState({ name: "", phone: "", car: "", comment: "" });
+  const beauty = studio.niche === "beauty";
+  const [form, setForm] = useState({ name: "", phone: "", car: beauty ? "Без уточнений" : "", comment: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const key = useRef(crypto.randomUUID());
   const slots = useSlots(studio.slug, serviceId, date);
@@ -88,9 +89,11 @@ export function ManualBookingTab({ onDone }: { onDone: () => void }) {
       <Field id="m-phone" label="Телефон" error={errors.phone}>
         <input id="m-phone" type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} />
       </Field>
-      <Field id="m-car" label="Автомобиль" error={errors.car}>
-        <input id="m-car" value={form.car} onChange={set("car")} />
-      </Field>
+      {!beauty && (
+        <Field id="m-car" label="Автомобиль" error={errors.car}>
+          <input id="m-car" value={form.car} onChange={set("car")} />
+        </Field>
+      )}
       <Field id="m-comment" label="Комментарий">
         <textarea id="m-comment" value={form.comment} onChange={set("comment")} maxLength={300} />
       </Field>

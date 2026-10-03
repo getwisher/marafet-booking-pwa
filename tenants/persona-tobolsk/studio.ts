@@ -3,6 +3,7 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 
 export default defineStudio({
   "slug": "persona-tobolsk",
+  "niche": "beauty",
   "status": "sample",
   "sampleNote": "Список услуг в группе не опубликован — услуги и цены типовые. График, число мастеров, длительность процедур и цены (кроме указанных в группе ВК) — типовые, салон их ещё не подтвердил.",
   "name": "Персона — салон красоты",

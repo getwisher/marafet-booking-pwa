@@ -340,12 +340,13 @@ p {
   border-radius: var(--radius);
 }
 .topbar-logo span {
-  font: 600 18px/1 var(--font-heading);
+  font: 600 17px/1.1 var(--font-heading);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .topbar-links {
   display: none;
@@ -383,12 +384,31 @@ p {
   background: var(--accent-soft);
   border-bottom: 1px solid var(--border);
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.4;
-  padding: 10px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  padding: 7px 0;
 }
 .sample-banner strong {
   color: var(--accent);
+}
+.sample-banner summary {
+  cursor: pointer;
+  list-style: none;
+}
+.sample-banner summary::-webkit-details-marker {
+  display: none;
+}
+.sample-banner .sample-more {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--text-muted);
+}
+.sample-banner details[open] .sample-more {
+  display: none;
+}
+.sample-banner details p {
+  margin: 6px 0 0;
+  color: var(--text-muted);
 }
 
 /* ---------- hero ---------- */
@@ -587,6 +607,10 @@ p {
   font: 600 19px/1.1 var(--font-heading);
   white-space: nowrap;
   text-align: right;
+}
+.price--ask {
+  font: 500 14px/1.2 var(--font-body) !important;
+  color: var(--text-muted);
 }
 .price-row .meta {
   display: flex;

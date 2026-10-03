@@ -109,6 +109,8 @@ export const studioSchema = z.object({
   /** sample — образец: данные графика/боксов типовые, до проверки студией. ready — проверено. */
   status: z.enum(["sample", "ready"]),
   sampleNote: z.string().max(300).optional(),
+  /** вид бизнеса: от него зависят слова в приложении (автомобиль и бокс — только в детейлинге) */
+  niche: z.enum(["detailing", "beauty"]).default("detailing"),
   name: z.string().min(2).max(60),
   shortName: z.string().min(2).max(30),
   tagline: z.string().min(2).max(120),

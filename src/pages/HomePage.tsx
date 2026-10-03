@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, ChatsCircle, Clock, MapPin, Phone } from "@phosphor-icons/react";
 import { describeSchedule } from "@core/assistant.ts";
 import { formatDuration, formatPrice } from "@core/booking.ts";
+import { priceClass } from "../lib/price.ts";
 import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Reveal } from "../components/ui.tsx";
@@ -95,7 +96,7 @@ export function HomePage() {
               .map((s) => (
                 <div key={s.id} className="price-row">
                   <span className="name">{s.name}</span>
-                  <span className="price">{formatPrice(s.price)}</span>
+                  <span className={priceClass(s.price)}>{formatPrice(s.price)}</span>
                   <span className="meta">
                     {s.bookable ? (
                       <>
@@ -197,7 +198,7 @@ export function HomePage() {
           <Reveal className="card" >
             <div style={{ display: "grid", gap: 16 }}>
               <h3>Удобнее голосом?</h3>
-              <p className="muted">Позвоните или напишите в VK — подберём время и назовём точную цену под вашу машину.</p>
+              <p className="muted">Позвоните или напишите в VK — подберём время и назовём точную цену.</p>
               <ContactButtons studio={studio} route />
             </div>
           </Reveal>

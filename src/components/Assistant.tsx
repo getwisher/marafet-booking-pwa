@@ -12,7 +12,7 @@ interface Entry {
   reply?: AssistantReply;
 }
 
-const OWNER_EXAMPLES = ["Что у меня завтра?", "Сколько машин было на неделе?", "Сколько денег получено?"];
+const ownerExamples = (beauty: boolean) => ["Что у меня завтра?", beauty ? "Сколько клиентов было на неделе?" : "Сколько машин было на неделе?", "Сколько денег получено?"];
 
 const FALLBACK_NOTE: Record<NonNullable<AssistantReply["fallbackReason"]>, string> = {
   "no-key": "упрощённый режим",
@@ -29,7 +29,7 @@ export function AssistantChat({ mode, initialQuestion }: { mode: "client" | "own
   const [busy, setBusy] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const asked = useRef(false);
-  const examples = mode === "client" ? studio.assistant.clientExamples : OWNER_EXAMPLES;
+  const examples = mode === "client" ? studio.assistant.clientExamples : ownerExamples(studio.niche === "beauty");
 
   async function ask(question: string) {
     const q = question.trim();
@@ -94,7 +94,7 @@ export function AssistantChat({ mode, initialQuestion }: { mode: "client" | "own
           <div className="msg msg-bot">
             {mode === "client"
               ? `Здравствуйте! Я помощник ${studio.name}. Подскажу цены, свободное время и как нас найти.`
-              : "Спросите про записи, машины и деньги — отвечу по данным вашей студии."}
+              : `Спросите про записи, ${studio.niche === "beauty" ? "клиентов" : "машины"} и деньги — отвечу по данным вашей студии.`}
           </div>
         )}
         {log.map((e, i) => (
@@ -154,7 +154,7 @@ export function AssistantChat({ mode, initialQuestion }: { mode: "client" | "own
       </form>
       {mode === "client" && (
         <p className="small muted" style={{ margin: 0, padding: "0 12px 10px" }}>
-          Не пишите сюда телефон и номер машины — для записи есть форма.
+          {studio.niche === "beauty" ? "Не пишите сюда телефон — для записи есть форма." : "Не пишите сюда телефон и номер машины — для записи есть форма."}
         </p>
       )}
     </>

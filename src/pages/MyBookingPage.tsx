@@ -92,7 +92,7 @@ function BookingCard({ booking, highlight, offerReminder }: { booking: BookingPu
   const event: CalendarEvent = {
     uid: booking.id,
     title: `${booking.serviceName} — ${studio.name}`,
-    description: `${booking.car}. Стоимость ${booking.priceText}. Телефон студии ${studio.contacts.phoneDisplay}.`,
+    description: `${studio.niche === "beauty" ? "" : `${booking.car}. `}Стоимость ${booking.priceText}. Телефон студии ${studio.contacts.phoneDisplay}.`,
     location: `${studio.city}, ${studio.address}`,
     start: booking.start,
     end: booking.finish,
@@ -118,7 +118,7 @@ function BookingCard({ booking, highlight, offerReminder }: { booking: BookingPu
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
         <div>
           <h2 style={{ fontSize: 22, textTransform: "none" }}>{booking.serviceName}</h2>
-          <p className="muted">{booking.car}</p>
+          {studio.niche !== "beauty" && <p className="muted">{booking.car}</p>}
         </div>
         <StatusPill status={booking.status} label={STATUS_LABEL[booking.status]} />
       </div>

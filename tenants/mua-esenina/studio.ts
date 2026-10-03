@@ -3,6 +3,7 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 
 export default defineStudio({
   "slug": "mua-esenina",
+  "niche": "beauty",
   "status": "sample",
   "sampleNote": "Телефон не найден в группе — стоит заглушка. График, число мастеров, длительность процедур и цены (кроме указанных в группе ВК) — типовые, салон их ещё не подтвердил.",
   "name": "Мария Есенина — визажист",

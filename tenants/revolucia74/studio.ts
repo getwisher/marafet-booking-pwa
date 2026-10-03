@@ -3,6 +3,7 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 
 export default defineStudio({
   "slug": "revolucia74",
+  "niche": "beauty",
   "status": "sample",
   "sampleNote": "График, число мастеров, длительность процедур и цены (кроме указанных в группе ВК) — типовые, салон их ещё не подтвердил.",
   "name": "Революция — окрашивание волос",

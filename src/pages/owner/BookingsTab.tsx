@@ -118,7 +118,7 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
             {fmtTime(b.start, tz)}–{multi ? `${fmtDayTitle(localDate(new Date(b.finish), tz))} ` : ""}
             {fmtTime(b.finish, tz)}
           </div>
-          <strong>{b.serviceName}</strong> · {b.car}
+          <strong>{b.serviceName}</strong>{studio.niche === "beauty" ? "" : ` · ${b.car}`}
         </div>
         <StatusPill status={b.status} label={STATUS_LABEL[b.status]} />
       </div>
@@ -141,7 +141,7 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
       <div className="btn-row">
         {b.status === "booked" && (
           <button className="btn btn-primary btn-sm" onClick={() => run("arrived")} disabled={status.isPending}>
-            Машина принята
+            {studio.niche === "beauty" ? "Клиент пришёл" : "Машина принята"}
           </button>
         )}
         {b.status === "arrived" && (
