@@ -4,7 +4,7 @@ import { defineStudio } from "../../supabase/functions/_shared/core/studioSchema
 export default defineStudio({
   "slug": "api-chelyabinsk",
   "status": "sample",
-  "sampleNote": "График, число мастеров, длительность процедур и цены (кроме указанных в группе ВК) — типовые, салон их ещё не подтвердил.",
+  "sampleNote": "Цены на процедуры в группе не опубликованы (их присылают в сообщениях) — указано «по запросу». График и длительность типовые, салон их не подтвердил.",
   "name": "Клуб Красоты АПИ",
   "shortName": "Клуб красоты АПИ",
   "tagline": "Косметология, массаж, маникюр и аппаратные процедуры",
@@ -51,8 +51,8 @@ export default defineStudio({
       "text": "Консультация 950 ₽, при записи на процедуру — бесплатно."
     },
     {
-      "title": "Кэшбэк",
-      "text": "С процедур начисляется кэшбэк, каждый месяц — новое спецпредложение."
+      "title": "Акции 3 + 1",
+      "text": "С 5 по 25 октября: пилинги, биоревитализация, игольчатый радиолифтинг и фотоомоложение — четвёртая процедура в подарок."
     }
   ],
   "booking": {
@@ -116,46 +116,101 @@ export default defineStudio({
       "durationMinutes": 30
     },
     {
-      "id": "lico",
-      "name": "Процедуры по лицу",
+      "id": "piling",
+      "name": "Пилинг",
+      "category": "Лицо",
+      "description": "Обновление кожи, выравнивание рельефа и тона, сужение пор.",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 60
+    },
+    {
+      "id": "bioreviz-tregaloza",
+      "name": "Биоревитализация с трегалозой",
+      "category": "Лицо",
+      "description": "Глубокое увлажнение, питание и восстановление кожи.",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 60
+    },
+    {
+      "id": "zolotoy-kollagen",
+      "name": "Биоревитализация: золотой коллаген",
       "category": "Лицо",
       "description": "",
       "price": {
         "amount": 0,
-        "from": true
+        "from": false
       },
       "durationMinutes": 60
+    },
+    {
+      "id": "global-nad",
+      "name": "Биоревитализация: Global NAD+",
+      "category": "Лицо",
+      "description": "",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 60
+    },
+    {
+      "id": "problemnaya-kozha",
+      "name": "Биоревитализация для проблемной кожи",
+      "category": "Лицо",
+      "description": "",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 60
+    },
+    {
+      "id": "radiolifting",
+      "name": "Игольчатый радиолифтинг",
+      "category": "Аппаратная косметология",
+      "description": "Лифтинг и подтяжка кожи, стимуляция коллагена и эластина.",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 90
+    },
+    {
+      "id": "fotoomolozhenie",
+      "name": "Фотоомоложение Lumenis M22",
+      "category": "Аппаратная косметология",
+      "description": "Устранение пигментации и сосудистых изменений, выравнивание тона.",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 60
+    },
+    {
+      "id": "ultraformer",
+      "name": "Ультразвуковой лифтинг UltraFormer MPT",
+      "category": "Аппаратная косметология",
+      "description": "",
+      "price": {
+        "amount": 0,
+        "from": false
+      },
+      "durationMinutes": 90
     },
     {
       "id": "inekcii",
       "name": "Инъекционные процедуры",
-      "category": "Лицо",
+      "category": "Инъекции",
       "description": "",
       "price": {
         "amount": 0,
-        "from": true
-      },
-      "durationMinutes": 60
-    },
-    {
-      "id": "pilingi",
-      "name": "Пилинги",
-      "category": "Лицо",
-      "description": "",
-      "price": {
-        "amount": 0,
-        "from": true
-      },
-      "durationMinutes": 60
-    },
-    {
-      "id": "apparat",
-      "name": "Аппаратные процедуры",
-      "category": "Аппаратная косметология",
-      "description": "Радиолифтинг, UltraFormer MPT, IPL и лазерная терапия Lumenis M22.",
-      "price": {
-        "amount": 0,
-        "from": true
+        "from": false
       },
       "durationMinutes": 60
     },
@@ -166,7 +221,7 @@ export default defineStudio({
       "description": "",
       "price": {
         "amount": 0,
-        "from": true
+        "from": false
       },
       "durationMinutes": 60
     },
@@ -177,7 +232,7 @@ export default defineStudio({
       "description": "",
       "price": {
         "amount": 0,
-        "from": true
+        "from": false
       },
       "durationMinutes": 90
     },
@@ -188,7 +243,7 @@ export default defineStudio({
       "description": "",
       "price": {
         "amount": 0,
-        "from": true
+        "from": false
       },
       "durationMinutes": 150
     }
