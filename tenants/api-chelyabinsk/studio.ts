@@ -27,10 +27,10 @@ export default defineStudio({
       "border": "#E4D8CF",
       "text": "#2A2024",
       "textMuted": "#6B5C62",
-      "primary": "#8A3B5C",
-      "primaryHover": "#732F4C",
-      "onPrimary": "#FFFFFF",
-      "accent": "#8A3B5C"
+      "primary": "#D4A992",
+      "primaryHover": "#DCB8A6",
+      "onPrimary": "#16130A",
+      "accent": "#8A6652"
     },
     "glassTint": "rgba(251, 247, 244, 0.82)",
     "fonts": {
@@ -248,7 +248,26 @@ export default defineStudio({
       "durationMinutes": 150
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "foto-1",
+      "photo": "photos/g1.jpg",
+      "caption": "Фото из группы салона ВКонтакте",
+      "alt": "Фото из группы Клуб Красоты АПИ"
+    },
+    {
+      "id": "foto-2",
+      "photo": "photos/g2.jpg",
+      "caption": "Фото из группы салона ВКонтакте",
+      "alt": "Фото из группы Клуб Красоты АПИ"
+    },
+    {
+      "id": "foto-3",
+      "photo": "photos/g3.jpg",
+      "caption": "Фото из группы салона ВКонтакте",
+      "alt": "Фото из группы Клуб Красоты АПИ"
+    }
+  ],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",
