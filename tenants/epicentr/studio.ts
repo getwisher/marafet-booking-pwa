@@ -28,10 +28,10 @@ export default defineStudio({
       "border": "#E4D8CF",
       "text": "#2A2024",
       "textMuted": "#6B5C62",
-      "primary": "#B2335E",
-      "primaryHover": "#962B50",
+      "primary": "#5E7B4E",
+      "primaryHover": "#506942",
       "onPrimary": "#FFFFFF",
-      "accent": "#B2335E"
+      "accent": "#506942"
     },
     "glassTint": "rgba(251, 247, 244, 0.82)",
     "fonts": {
@@ -190,7 +190,32 @@ export default defineStudio({
       "durationMinutes": 45
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "foto-1",
+      "photo": "photos/g1.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы ЭПИцентр"
+    },
+    {
+      "id": "foto-2",
+      "photo": "photos/g2.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы ЭПИцентр"
+    },
+    {
+      "id": "foto-3",
+      "photo": "photos/g3.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы ЭПИцентр"
+    },
+    {
+      "id": "foto-4",
+      "photo": "photos/g4.jpg",
+      "caption": "Фото из группы ВКонтакте",
+      "alt": "Фото из группы ЭПИцентр"
+    }
+  ],
   "assistant": {
     "clientExamples": [
       "Когда ближайшее окно?",
