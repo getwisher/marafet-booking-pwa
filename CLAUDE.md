@@ -112,3 +112,12 @@ podocenter-kurgan, epicentr, persona-tobolsk, black-duck, monako-miass. Данн
 `.env.local`, в tenants только `_template` и нужная студия, `vite build`, затем в папке с содержимым dist и vercel.json (без buildCommand)
 `npx vercel deploy --prod --yes`. Из этого окружения Vercel API доступен только через локальный прокси:
 `NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:10809`. Другие студии не публиковались (нужно согласие салонов).
+
+## Все образцы на Vercel (2026-10-04)
+Опубликованы 25 образцов, каждый отдельным проектом Vercel: `https://<slug>.vercel.app/s/<slug>/` (исключения: api-chelyabinsk →
+klub-krasoty-api.vercel.app, black-duck → black-duck-iota.vercel.app). Демо-режим, без ключей, других студий в сборке нет.
+Публикация: `../marafet-api-build/deploy1.sh <slug>` (собирает копию только с этой студией; нужен VPN-прокси 10809). Перед
+новой публикацией обновить код в ../marafet-api-build (tar из marafet-app без tenants/.env.local). В ~/.claude/settings.json
+добавлены правила Bash(bash *deploy1.sh*) и Bash(./deploy1.sh *). Собирать фото из ВК: Playwright (ctx.request на vkuserphoto),
+встроенный браузер — для текста страницы; без VPN картинки ВК из Bash не скачиваются. Образцы показывать только заинтересованным
+салонам (чужие названия, логотипы и фото из их публичных групп).
