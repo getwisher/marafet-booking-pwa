@@ -90,6 +90,8 @@ export const brandSchema = z.object({
     heading: z.string().min(2),
     body: z.string().min(2),
   }),
+  /** вид оформления: classic — фото на весь экран и стекло, editorial — журнальная вёрстка (серифный заголовок, строгая сетка) */
+  style: z.enum(["classic", "editorial"]).default("classic"),
   /** радиус кнопок и карточек, px */
   radius: z.number().int().min(0).max(24),
   logo: z.string().min(3),

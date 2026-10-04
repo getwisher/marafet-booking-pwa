@@ -1,10 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ChatCircleText, MapPin, Phone } from "@phosphor-icons/react";
 import { safeHref } from "@core/studioSchema.ts";
 import type { Studio } from "../data/index.ts";
 
 /** Плавное появление при прокрутке; при «уменьшить движение» — сразу видно (см. CSS). */
-export function Reveal({ children, className = "", as: Tag = "div" }: { children: ReactNode; className?: string; as?: "div" | "section" }) {
+export function Reveal({ children, className = "", as: Tag = "div", style }: { children: ReactNode; className?: string; as?: "div" | "section"; style?: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -28,7 +28,7 @@ export function Reveal({ children, className = "", as: Tag = "div" }: { children
     return () => io.disconnect();
   }, []);
   return (
-    <Tag ref={ref} className={`reveal ${className}`}>
+    <Tag ref={ref} className={`reveal ${className}`} style={style}>
       {children}
     </Tag>
   );

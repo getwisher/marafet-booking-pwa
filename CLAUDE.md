@@ -121,3 +121,11 @@ klub-krasoty-api.vercel.app, black-duck → black-duck-iota.vercel.app). Дем�
 добавлены правила Bash(bash *deploy1.sh*) и Bash(./deploy1.sh *). Собирать фото из ВК: Playwright (ctx.request на vkuserphoto),
 встроенный браузер — для текста страницы; без VPN картинки ВК из Bash не скачиваются. Образцы показывать только заинтересованным
 салонам (чужие названия, логотипы и фото из их публичных групп).
+
+## Стиль editorial и Luna Nails (2026-10-04)
+`brand.style: "editorial"` (по умолчанию classic) включает журнальный вид: отдельная главная `src/pages/HomeEditorial.tsx`,
+дизайн-система и перекрытия общих компонентов в `src/styles/editorial.css` (всё под `[data-style="editorial"]`, остальные студии не затронуты).
+Токены: шкала отступов 8/16/24/40/64/112, серифный заголовок Playfair Display 500 (вшит, 64 КБ) + Manrope, ровные цифры, радиус фото 4 px,
+кнопки-таблетки, монохром, без теней и тяжёлой анимации. Образец: tenants/luna-nails (vk.com/lunanails1213), https://luna-nails-chi.vercel.app/s/luna-nails/.
+Фото сжаты (всё ~450 КБ), логотип перекрашен в чёрный на прозрачном фоне, `icon.png` — исходная аватарка для PWA.
+Остальные 25 сайтов на Vercel остались в стиле classic; по желанию можно включить editorial другим студиям (нужны серифный шрифт и светлая палитра).

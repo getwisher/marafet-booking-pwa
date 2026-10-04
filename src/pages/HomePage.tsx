@@ -6,9 +6,11 @@ import { priceClass } from "../lib/price.ts";
 import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Reveal } from "../components/ui.tsx";
+import { HomeEditorial } from "./HomeEditorial.tsx";
 
 export function HomePage() {
   const { studio, base, openAssistant } = useStudioCtx();
+  if (studio.brand.style === "editorial") return <HomeEditorial />;
   const bookable = studio.services.filter((s) => s.active && s.bookable);
   const popular = bookable.slice(0, 5);
   const schedule = describeSchedule(studio);

@@ -62,7 +62,7 @@ export function StudioLayout() {
   return (
     <Theme theme={neutralTheme} mode={studio.brand.scheme}>
       <Ctx.Provider value={{ studio, base, openAssistant: (question) => setAssistant({ open: true, question }) }}>
-        <div className="studio-root" style={brandStyle(studio.brand)}>
+        <div className="studio-root" data-style={studio.brand.style} style={brandStyle(studio.brand)}>
           {studio.status === "sample" && (
             <div className="sample-banner" role="note">
               <details className="container">
