@@ -455,6 +455,50 @@ p {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
+.hero-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 2px;
+}
+.hero-call:hover {
+  text-decoration: underline;
+}
+.about-card {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+.about-photo {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: calc(var(--radius) + 6px);
+  justify-self: center;
+}
+.about-text {
+  display: grid;
+  gap: 12px;
+}
+.about-text p {
+  color: var(--text-muted);
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .about-card {
+    grid-template-columns: 280px 1fr;
+    gap: 32px;
+  }
+  .about-photo {
+    max-width: none;
+  }
+}
 .hero-logo {
   width: 56px;
   height: 56px;

@@ -138,6 +138,14 @@ export const studioSchema = z.object({
     })
     .optional(),
   infoCards: z.array(infoCardSchema).length(3),
+  /** необязательный блок «О мастере / О студии»: фото берётся из галереи по id */
+  about: z
+    .object({
+      title: z.string().min(2).max(60),
+      photoId: z.string().optional(),
+      paragraphs: z.array(z.string().min(2).max(500)).min(1).max(4),
+    })
+    .optional(),
   booking: z.object({
     slotStepMinutes: z.number().int().min(10).max(120),
     /** подготовка бокса между машинами */

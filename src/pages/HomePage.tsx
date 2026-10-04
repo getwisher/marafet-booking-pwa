@@ -12,6 +12,8 @@ export function HomePage() {
   const bookable = studio.services.filter((s) => s.active && s.bookable);
   const popular = bookable.slice(0, 5);
   const schedule = describeSchedule(studio);
+  const aboutPhoto = studio.about?.photoId ? studio.gallery.find((g) => g.id === studio.about?.photoId) : undefined;
+  const galleryItems = studio.gallery.filter((g) => g.id !== aboutPhoto?.id);
 
   return (
     <>
@@ -45,6 +47,9 @@ export function HomePage() {
               <ArrowRight size={22} weight="bold" />
             </span>
           </Link>
+          <a className="hero-call" href={`tel:${studio.contacts.phoneE164}`}>
+            <Phone size={18} aria-hidden /> Позвонить {studio.contacts.phoneDisplay}
+          </a>
         </div>
       </section>
 
@@ -83,6 +88,22 @@ export function HomePage() {
         </div>
       </section>
 
+      {studio.about && (
+        <section className="section" aria-labelledby="about-title" style={{ paddingTop: 0 }}>
+          <div className="container">
+            <Reveal className="card about-card">
+              {aboutPhoto && <img className="about-photo" src={aboutPhoto.photo} alt={aboutPhoto.alt || studio.about.title} loading="lazy" />}
+              <div className="about-text">
+                <h2 id="about-title">{studio.about.title}</h2>
+                {studio.about.paragraphs.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
       <section className="section" aria-labelledby="price-title" style={{ paddingTop: 0 }}>
         <div className="container">
           <Reveal className="section-head">
@@ -118,7 +139,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {studio.gallery.length > 0 && (
+      {galleryItems.length > 0 && (
         <section className="section" aria-labelledby="works-title" style={{ paddingTop: 0 }}>
           <div className="container">
             <Reveal className="section-head">
@@ -126,7 +147,7 @@ export function HomePage() {
               <h2 id="works-title">Фото работ</h2>
             </Reveal>
             <Reveal className="gallery">
-              {studio.gallery.map((g) => (
+              {galleryItems.map((g) => (
                 <figure key={g.id}>
                   <img src={g.photo} alt={g.alt || g.caption} loading="lazy" decoding="async" />
                   <figcaption>{g.caption}</figcaption>
