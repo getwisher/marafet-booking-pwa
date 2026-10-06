@@ -32,6 +32,7 @@ export function StudioTab() {
     contacts: studio.contacts,
     brand: studio.brand,
     legal: studio.legal,
+    reviewLinks: studio.reviewLinks,
     infoCards: studio.infoCards,
     schedule: studio.schedule,
     booking: studio.booking,
@@ -46,6 +47,15 @@ export function StudioTab() {
   const saveBoxes = useOwnerMutation(studio.slug, () => api.saveBoxes(studio.slug, boxes));
   const upload = useOwnerMutation(studio.slug, (v: { kind: "logo" | "heroPhoto"; file: File }) => api.uploadBrandImage(studio.slug, v.kind, v.file));
   const issues = brandContrastIssues(d.brand);
+  const reviewErr: { gis?: string; yandex?: string } = {};
+  for (const k of ["gis", "yandex"] as const) {
+    const v = d.reviewLinks?.[k];
+    if (v && !/^https:\/\/[^\s/]+\.[^\s/]+/.test(v)) reviewErr[k] = "Ссылка должна начинаться с https://";
+  }
+  const setReview = (k: "gis" | "yandex", v: string) => {
+    const next = { ...d.reviewLinks, [k]: v.trim() || undefined };
+    setD({ ...d, reviewLinks: next.gis || next.yandex ? next : undefined });
+  };
   const report = { onSuccess: () => setMsg({ ok: true, text: "Сохранено." }), onError: (e: Error) => setMsg({ ok: false, text: e.message }) };
 
   const setWeek = (day: Weekday, v: { open: string; close: string } | null) =>
@@ -77,6 +87,20 @@ export function StudioTab() {
         </div>
         <Field id="st-vk" label="Ссылка VK">
           <input id="st-vk" value={d.contacts.vk ?? ""} onChange={(e) => setD({ ...d, contacts: { ...d.contacts, vk: e.target.value || undefined } })} />
+        </Field>
+      </section>
+
+      <section className="card form-grid">
+        <h2 style={{ fontSize: 20 }}>Отзывы после визита</h2>
+        <p className="small muted" style={{ margin: 0 }}>
+          Ссылки на карточку студии в 2ГИС и на Яндекс Картах (страница, где клиент пишет отзыв). Они появятся у клиента на странице «Моя запись» после визита, а у выполненной записи в кабинете
+          будет кнопка «Попросить отзыв».
+        </p>
+        <Field id="st-gis" label="Ссылка на отзыв в 2ГИС" error={reviewErr.gis}>
+          <input id="st-gis" inputMode="url" placeholder="https://2gis.ru/…" value={d.reviewLinks?.gis ?? ""} onChange={(e) => setReview("gis", e.target.value)} />
+        </Field>
+        <Field id="st-yandex" label="Ссылка на отзыв на Яндекс Картах" error={reviewErr.yandex}>
+          <input id="st-yandex" inputMode="url" placeholder="https://yandex.ru/maps/…" value={d.reviewLinks?.yandex ?? ""} onChange={(e) => setReview("yandex", e.target.value)} />
         </Field>
       </section>
 
@@ -225,7 +249,7 @@ export function StudioTab() {
       </section>
 
       <div className="btn-row">
-        <button className="btn btn-primary" disabled={save.isPending || issues.length > 0} onClick={() => save.mutate(undefined, report)}>
+        <button className="btn btn-primary" disabled={save.isPending || issues.length > 0 || Object.keys(reviewErr).length > 0} onClick={() => save.mutate(undefined, report)}>
           {save.isPending ? "Сохраняем…" : "Сохранить настройки"}
         </button>
       </div>

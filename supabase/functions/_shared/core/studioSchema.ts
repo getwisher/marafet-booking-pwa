@@ -153,6 +153,13 @@ export const studioSchema = z.object({
     mapUrl: httpsUrl.optional(),
   }),
   brand: brandSchema,
+  /** карточки студии на картах, куда клиент идёт за отзывом после визита (только https) */
+  reviewLinks: z
+    .object({
+      gis: httpsUrl.optional(),
+      yandex: httpsUrl.optional(),
+    })
+    .optional(),
   /** реквизиты для политики конфиденциальности (оператор персональных данных — студия). Обязательны для status: ready */
   legal: z
     .object({
@@ -216,6 +223,7 @@ export const studioEditableSchema = studioSchema.pick({
   contacts: true,
   brand: true,
   legal: true,
+  reviewLinks: true,
   infoCards: true,
   promos: true,
   schedule: true,

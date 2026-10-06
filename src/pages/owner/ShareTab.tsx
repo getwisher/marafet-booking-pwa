@@ -1,27 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { activePromos } from "@core/promos.ts";
 import { bookingPost, promoPost, shareLinks, type ShareLink } from "../../lib/share.ts";
+import { copyText } from "../../lib/clipboard.ts";
 import { qrPng } from "../../lib/qr.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // запасной путь: старые браузеры и страницы без https
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    return ok;
-  }
-}
 
 function CopyButton({ text, label = "Скопировать", testId }: { text: string; label?: string; testId?: string }) {
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");

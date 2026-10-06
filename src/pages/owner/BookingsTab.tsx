@@ -9,7 +9,9 @@ import { useOwnerMutation, useSlots } from "../../data/hooks.ts";
 import { api } from "../../data/index.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
 import { Field, StatusPill } from "../../components/ui.tsx";
+import { copyText } from "../../lib/clipboard.ts";
 import { fmtDayTitle, fmtTime, plural } from "../../lib/format.ts";
+import { reviewRequestText, reviewTargets } from "../../lib/review.ts";
 
 type Period = "day" | "week";
 
@@ -125,6 +127,13 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
     setError(null);
     status.mutate(s, { onError: (e) => setError(e.message) });
   };
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  async function askReview() {
+    const targets = reviewTargets(studio);
+    if (!targets.length) return setNote({ ok: false, text: "Сначала добавьте ссылки на отзывы: вкладка «Студия» → «Отзывы после визита»." });
+    const ok = await copyText(reviewRequestText(studio, targets));
+    setNote(ok ? { ok: true, text: "Текст скопирован. Отправьте его клиенту в мессенджер." } : { ok: false, text: "Не удалось скопировать. Попробуйте ещё раз." });
+  }
   const box = studio.boxes.find((x) => x.id === b.boxId)?.name;
   const multi = localDate(new Date(b.finish), tz) !== localDate(new Date(b.start), tz);
 
@@ -173,6 +182,11 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
             Готово
           </button>
         )}
+        {b.status === "done" && (
+          <button className="btn btn-secondary btn-sm" onClick={askReview} data-testid="ask-review">
+            Попросить отзыв
+          </button>
+        )}
         {b.status !== "cancelled" && (
           <button className="btn btn-secondary btn-sm" onClick={() => setPanel(panel === "pay" ? null : "pay")}>
             Оплата / возврат
@@ -199,6 +213,11 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
           </button>
         )}
       </div>
+      {note && (
+        <div className={`alert ${note.ok ? "alert-ok" : "alert-error"}`} role="status">
+          {note.text}
+        </div>
+      )}
       {panel === "pay" && <PaymentForm booking={b} onDone={() => setPanel(null)} />}
       {panel === "move" && <MoveForm booking={b} onDone={() => setPanel(null)} />}
     </article>

@@ -10,6 +10,7 @@ import { ContactButtons, StatusPill } from "../components/ui.tsx";
 import { downloadIcs, googleCalendarUrl, type CalendarEvent } from "../lib/calendar.ts";
 import { fmtDateLong, fmtTime } from "../lib/format.ts";
 import { forgetBooking, listMyBookings } from "../lib/myBookings.ts";
+import { reviewTargets } from "../lib/review.ts";
 
 export function MyBookingPage() {
   const { studio, base } = useStudioCtx();
@@ -26,8 +27,10 @@ export function MyBookingPage() {
   });
   const loaded = results.map((r, i) => ({ ref: refs[i], q: r }));
   const now = Date.now();
-  const upcoming = loaded.filter((x) => x.q.data && new Date(x.q.data.finish).getTime() > now - 864e5);
-  const past = loaded.filter((x) => x.q.data && new Date(x.q.data.finish).getTime() <= now - 864e5);
+  // выполненная запись две недели остаётся на виду: на ней блок «Как прошёл визит?»
+  const recent = (b: BookingPublic) => new Date(b.finish).getTime() > now - 864e5 || (b.status === "done" && new Date(b.finish).getTime() > now - 14 * 864e5);
+  const upcoming = loaded.filter((x) => x.q.data && recent(x.q.data));
+  const past = loaded.filter((x) => x.q.data && !recent(x.q.data));
 
   return (
     <div className="container" style={{ maxWidth: 760 }}>
@@ -87,6 +90,7 @@ function BookingCard({ booking, highlight, offerReminder }: { booking: BookingPu
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const reviews = reviewTargets(studio);
   const multiDay = localDate(new Date(booking.finish), tz) !== localDate(new Date(booking.start), tz);
 
   const event: CalendarEvent = {
@@ -145,6 +149,20 @@ function BookingCard({ booking, highlight, offerReminder }: { booking: BookingPu
           <span>{studio.address}</span>
         </div>
       </div>
+
+      {booking.status === "done" && reviews.length > 0 && (
+        <div className="card card-raised" style={{ display: "grid", gap: 10, padding: 16 }} data-testid="review-block">
+          <strong>Как прошёл визит?</strong>
+          <p className="small muted">Расскажите о нём на карте: ваш отзыв помогает другим выбрать студию, а нам — стать лучше. Это займёт минуту.</p>
+          <div className="btn-row">
+            {reviews.map((t) => (
+              <a key={t.id} className="btn btn-secondary btn-sm" href={t.url} target="_blank" rel="noreferrer">
+                Оставить отзыв: {t.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {booking.status === "booked" && (
         <div className="card card-raised" style={{ display: "grid", gap: 10, padding: 16 }}>
