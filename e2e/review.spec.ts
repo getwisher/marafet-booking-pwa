@@ -101,6 +101,8 @@ for (const st of STUDIOS) {
     await expect(block).toContainText("Как прошёл визит?");
     await expect(block.getByRole("link", { name: /2ГИС/ })).toHaveAttribute("href", GIS);
     await expect(block.getByRole("link", { name: /Яндекс Карты/ })).toHaveAttribute("href", YANDEX);
+    // нижняя панель не закрывает конец страницы; снимок — с прокруткой вниз, чтобы fixed-панель легла у низа страницы
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.screenshot({ path: `screenshots/12-review-client-${st.slug}-${test.info().project.name}.png`, fullPage: true });
 
   });

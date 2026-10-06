@@ -749,3 +749,179 @@
     transition: none;
   }
 }
+
+/* ---------- акции, «Поделиться», отзывы (новые экраны) ----------
+ * Та же семья, что classic, но по-журнальному: волосяные линии вместо плашек, серифные цифры,
+ * срочность — инверсией (чёрная таблетка), а не цветом. Скругления — 4 px у блоков, таблетки у кнопок и чипов.
+ */
+
+/* главная: опора карточки — срок и цена */
+[data-style="editorial"] .promo-until {
+  justify-self: start;
+}
+[data-style="editorial"] .promo-until.is-urgent {
+  padding: 4px 12px;
+  border-radius: var(--ed-r-btn);
+  background: var(--text);
+  color: var(--bg);
+}
+[data-style="editorial"] .promo-until.is-urgent .promo-until-date {
+  color: var(--bg);
+}
+[data-style="editorial"] .promo-foot {
+  margin-top: var(--ed-s1);
+  padding-top: var(--ed-s2);
+  border-top: var(--ed-hair);
+}
+[data-style="editorial"] .promo-price strong {
+  font-size: 36px;
+  line-height: 1;
+}
+[data-style="editorial"] .promo-grid.is-multi .promo-card {
+  border-top: var(--ed-hair);
+}
+
+/* страница акции */
+[data-style="editorial"] .promo-page .promo-page-title {
+  font-size: clamp(38px, 9.5vw, 72px);
+  line-height: 1.02;
+}
+[data-style="editorial"] .promo-hero {
+  border-radius: var(--ed-r-img);
+}
+[data-style="editorial"] .promo-chip {
+  min-height: 32px;
+  border-color: var(--text);
+  background: transparent;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+[data-style="editorial"] .promo-chip.is-urgent {
+  background: var(--text);
+  color: var(--bg);
+}
+[data-style="editorial"] .promo-chip.is-urgent span {
+  color: var(--bg);
+}
+[data-style="editorial"] .promo-offer {
+  padding: var(--ed-s2) 0;
+  border: 0;
+  border-top: var(--ed-hair);
+  border-bottom: var(--ed-hair);
+  border-radius: 0;
+  background: transparent;
+}
+[data-style="editorial"] .promo-offer .promo-price strong {
+  font-size: 48px;
+}
+[data-style="editorial"] .promo-saving {
+  color: var(--text);
+}
+[data-style="editorial"] .promo-page .promo-services-title {
+  font-size: 26px;
+}
+
+/* кабинет */
+[data-style="editorial"] .card.promo-stats h3 {
+  font-family: var(--font-body);
+  font-size: 17px;
+}
+[data-style="editorial"] .promo-stats-count b {
+  font-weight: 500;
+  font-size: 34px;
+  color: var(--text);
+}
+[data-style="editorial"] .promo-empty,
+[data-style="editorial"] .promo-savebar,
+[data-style="editorial"] .qr-card,
+[data-style="editorial"] .qr-preview,
+[data-style="editorial"] .share-url,
+[data-style="editorial"] .share-post-card,
+[data-style="editorial"] .share-note,
+[data-style="editorial"] .review-block {
+  border-radius: var(--ed-r-img);
+}
+[data-style="editorial"] .promo-editor-title strong {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+[data-style="editorial"] .promo-editor[data-state="live"] .promo-editor-status {
+  color: var(--text);
+}
+[data-style="editorial"] .svc-option:has(input:checked) {
+  border-color: var(--text);
+  background: var(--surface-raised);
+}
+[data-style="editorial"] .svc-option:hover {
+  border-color: var(--text);
+}
+[data-style="editorial"] .svc-chip {
+  border-color: var(--border);
+  background: var(--surface-raised);
+}
+/* «Сохранено» — тихая строка с линией, без серой плашки с чёрной рамкой */
+[data-style="editorial"] .promo-admin .alert-ok {
+  border: 0;
+  border-left: 2px solid var(--text);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--ed-s1) var(--ed-s2);
+}
+[data-style="editorial"] .owner-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--text);
+}
+
+/* «Поделиться» */
+[data-style="editorial"] .share-layout .share-h {
+  font-size: 28px;
+}
+[data-style="editorial"] .share-layout .card {
+  padding: var(--ed-s3);
+}
+[data-style="editorial"] .qr-grid {
+  margin-inline: calc(-1 * var(--ed-s3));
+  padding-inline: var(--ed-s3);
+  scroll-padding-inline: var(--ed-s3);
+}
+@media (min-width: 700px) {
+  [data-style="editorial"] .qr-grid {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+[data-style="editorial"] .qr-preview {
+  background: var(--bg);
+}
+[data-style="editorial"] .share-post-card {
+  background: var(--bg);
+}
+[data-style="editorial"] .share-copy[data-state="ok"] {
+  background: var(--text);
+  color: var(--bg);
+}
+[data-style="editorial"] .share-copy[data-state="ok"] svg {
+  color: var(--bg);
+}
+
+/* отзывы */
+[data-style="editorial"] .review-block {
+  background: var(--bg);
+}
+[data-style="editorial"] .review-title {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 24px;
+}
+[data-style="editorial"] .review-link:hover svg {
+  color: var(--bg);
+}
+/* общие .btn в editorial шире (0 28px) — у узких мест свои отступы */
+[data-style="editorial"] .promo-page .promo-back {
+  padding-inline: 12px;
+}
+[data-style="editorial"] .promo-savebar .btn {
+  padding: 0 12px;
+}

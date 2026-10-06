@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarPlus, CheckCircle } from "@phosphor-icons/react";
+import { Bell, CalendarPlus, CheckCircle, Star } from "@phosphor-icons/react";
 import { STATUS_LABEL, type BookingPublic } from "@core/booking.ts";
 import { localDate } from "@core/slots.ts";
 import { api } from "../data/index.ts";
@@ -75,7 +75,7 @@ export function MyBookingPage() {
             </button>
           </div>
         ))}
-      <div className="section" style={{ display: "grid", gap: 12 }}>
+      <div className="section my-contacts" style={{ display: "grid", gap: 12 }}>
         <p className="muted">Вопросы по записи — по телефону или в VK.</p>
         <ContactButtons studio={studio} route />
       </div>
@@ -151,13 +151,15 @@ function BookingCard({ booking, highlight, offerReminder }: { booking: BookingPu
       </div>
 
       {booking.status === "done" && reviews.length > 0 && (
-        <div className="card card-raised" style={{ display: "grid", gap: 10, padding: 16 }} data-testid="review-block">
-          <strong>Как прошёл визит?</strong>
-          <p className="small muted">Расскажите о нём на карте: ваш отзыв помогает другим выбрать студию, а нам — стать лучше. Это займёт минуту.</p>
-          <div className="btn-row">
+        <div className="review-block" data-testid="review-block">
+          <strong className="review-title">Как прошёл визит?</strong>
+          <p className="small muted">Оставьте отзыв на карте: он помогает другим выбрать студию. Это займёт минуту.</p>
+          <div className="review-actions" data-count={reviews.length}>
             {reviews.map((t) => (
-              <a key={t.id} className="btn btn-secondary btn-sm" href={t.url} target="_blank" rel="noreferrer">
-                Оставить отзыв: {t.label}
+              <a key={t.id} className="btn btn-secondary review-link" href={t.url} target="_blank" rel="noreferrer">
+                <Star size={20} weight="fill" aria-hidden />
+                <span className="sr-only">Оставить отзыв: </span>
+                {t.label}
               </a>
             ))}
           </div>

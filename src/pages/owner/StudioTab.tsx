@@ -102,6 +102,9 @@ export function StudioTab() {
         <Field id="st-yandex" label="Ссылка на отзыв на Яндекс Картах" error={reviewErr.yandex}>
           <input id="st-yandex" inputMode="url" placeholder="https://yandex.ru/maps/…" value={d.reviewLinks?.yandex ?? ""} onChange={(e) => setReview("yandex", e.target.value)} />
         </Field>
+        {!d.reviewLinks?.gis && !d.reviewLinks?.yandex && (
+          <p className="small muted review-links-empty">Пока ссылок нет, клиенты не видят блок «Как прошёл визит?». Хватит одной из двух.</p>
+        )}
       </section>
 
       <section className="card form-grid">

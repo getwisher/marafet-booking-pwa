@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { CaretDown, Check, Copy, DownloadSimple, Info } from "@phosphor-icons/react";
 import { activePromos } from "@core/promos.ts";
 import { bookingPost, promoPost, shareLinks, type ShareLink } from "../../lib/share.ts";
 import { copyText } from "../../lib/clipboard.ts";
 import { qrPng } from "../../lib/qr.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
 
-function CopyButton({ text, label = "Скопировать", testId }: { text: string; label?: string; testId?: string }) {
+function CopyButton({ text, label = "Скопировать", testId, block = false }: { text: string; label?: string; testId?: string; block?: boolean }) {
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
   useEffect(() => {
     if (state === "idle") return;
@@ -13,8 +14,16 @@ function CopyButton({ text, label = "Скопировать", testId }: { text: 
     return () => clearTimeout(t);
   }, [state]);
   return (
-    <button type="button" className="btn btn-secondary btn-sm" data-testid={testId} onClick={async () => setState((await copyText(text)) ? "ok" : "fail")} aria-live="polite">
-      {state === "ok" ? "Скопировано ✓" : state === "fail" ? "Не вышло, выделите вручную" : label}
+    <button
+      type="button"
+      className={`btn btn-secondary btn-sm share-copy${block ? " btn-block" : ""}`}
+      data-state={state}
+      data-testid={testId}
+      onClick={async () => setState((await copyText(text)) ? "ok" : "fail")}
+      aria-live="polite"
+    >
+      {state === "ok" ? <Check size={18} weight="bold" aria-hidden /> : state === "idle" ? <Copy size={18} aria-hidden /> : null}
+      {state === "ok" ? "Скопировано" : state === "fail" ? "Не вышло, выделите вручную" : label}
     </button>
   );
 }
@@ -41,23 +50,24 @@ function QrCard({ link, slug }: { link: ShareLink; slug: string }) {
     };
   }, [link.url, link.caption, withCaption]);
 
+  const switchId = `qr-cap-${link.id}`;
   return (
     <div className="qr-card" data-testid="qr-card">
-      <div className="qr-preview">
-        {preview ? <img src={preview} alt={`QR-код: ${link.label}`} width={160} /> : <div className="skeleton" style={{ width: 160, height: 160 }} />}
-      </div>
-      <div className="qr-actions">
-        <strong>{link.label}</strong>
-        <label className="check">
-          <input type="checkbox" checked={withCaption} onChange={(e) => setWithCaption(e.target.checked)} /> с подписью (для стойки; для визитки уберите)
-        </label>
-        {error && <p className="alert alert-error">{error}</p>}
-        {preview && (
-          <a className="btn btn-primary btn-sm" href={preview} download={`qr-${slug}-${link.id}.png`} data-testid="qr-download">
-            Скачать PNG
-          </a>
-        )}
-      </div>
+      <strong className="qr-title">{link.label}</strong>
+      <div className="qr-preview">{preview ? <img src={preview} alt={`QR-код: ${link.label}`} /> : <div className="skeleton qr-skeleton" />}</div>
+      <label className="qr-switch" htmlFor={switchId}>
+        <span>
+          Подпись под кодом
+          <span className="small muted">для стойки; для визитки уберите</span>
+        </span>
+        <input id={switchId} type="checkbox" className="switch" checked={withCaption} onChange={(e) => setWithCaption(e.target.checked)} />
+      </label>
+      {error && <p className="alert alert-error">{error}</p>}
+      {preview && (
+        <a className="btn btn-primary btn-block" href={preview} download={`qr-${slug}-${link.id}.png`} data-testid="qr-download">
+          <DownloadSimple size={20} weight="bold" aria-hidden /> Скачать PNG
+        </a>
+      )}
     </div>
   );
 }
@@ -65,10 +75,10 @@ function QrCard({ link, slug }: { link: ShareLink; slug: string }) {
 function PostBlock({ title, text, testId }: { title: string; text: string; testId: string }) {
   return (
     <div className="share-post">
-      <h3 style={{ fontSize: 16 }}>{title}</h3>
-      <textarea readOnly value={text} rows={Math.min(12, text.split("\n").length + 1)} data-testid={testId} onFocus={(e) => e.currentTarget.select()} aria-label={title} />
-      <div className="btn-row">
-        <CopyButton text={text} label="Скопировать текст" />
+      <h3 className="share-sub">{title}</h3>
+      <div className="share-post-card">
+        <textarea readOnly value={text} rows={Math.min(14, text.split("\n").length + 1)} data-testid={testId} onFocus={(e) => e.currentTarget.select()} aria-label={title} />
+        <CopyButton text={text} label="Скопировать текст" block />
       </div>
     </div>
   );
@@ -85,37 +95,36 @@ export function ShareTab() {
   const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
 
   return (
-    <div style={{ display: "grid", gap: 24, maxWidth: 820 }}>
+    <div className="share-layout">
       {local && (
-        <div className="alert alert-ok" role="note">
-          Сейчас приложение открыто на локальном адресе ({origin}). Ссылки и QR-коды ниже заработают для клиентов только после публикации сайта на настоящем адресе. Тогда откройте этот раздел
-          снова и скачайте QR-коды заново.
-        </div>
+        <p className="share-note" role="note">
+          <Info size={20} aria-hidden />
+          <span>
+            Локальный адрес ({origin}): для клиентов ссылки и QR заработают после публикации сайта, тогда скачайте QR заново.
+          </span>
+        </p>
       )}
 
-      <section className="card form-grid" aria-labelledby="sh-links">
-        <h2 id="sh-links" style={{ fontSize: 20 }}>
+      <section className="share-flat share-links" aria-labelledby="sh-links">
+        <h2 id="sh-links" className="share-h">
           Ссылки
         </h2>
-        <p className="muted small">Ссылку на запись удобно ставить в ВК, 2ГИС, Яндекс Карты, Telegram и в подпись к фото работ. Акции появляются здесь, пока они действуют.</p>
+        <p className="muted small">Для ВК, 2ГИС, Яндекс Карт и Telegram. Ссылки на акции видны, пока акции действуют.</p>
         {links.map((l) => (
           <div key={l.id} className="share-row" data-testid="share-link">
             <label htmlFor={`sh-${l.id}`}>{l.label}</label>
-            <div className="share-field">
-              <input id={`sh-${l.id}`} readOnly value={l.url} onFocus={(e) => e.currentTarget.select()} />
-              <CopyButton text={l.url} testId={`copy-${l.id}`} />
-            </div>
+            <textarea id={`sh-${l.id}`} className="share-url" readOnly rows={2} value={l.url} spellCheck={false} onFocus={(e) => e.currentTarget.select()} />
+            <CopyButton text={l.url} testId={`copy-${l.id}`} block />
           </div>
         ))}
       </section>
 
-      <section className="card form-grid" aria-labelledby="sh-qr">
-        <h2 id="sh-qr" style={{ fontSize: 20 }}>
+      <section className="card share-qr" aria-labelledby="sh-qr">
+        <h2 id="sh-qr" className="share-h">
           QR-коды для печати
         </h2>
         <p className="muted small">
-          Распечатайте и поставьте на стойку, положите в пакет с чеком или добавьте на визитку: клиент наводит камеру и сразу попадает на запись. Код создаётся в вашем браузере и никуда не
-          отправляется. Перед тиражом проверьте печатный образец камерой телефона.
+          Клиент наводит камеру и попадает на запись. Код создаётся в браузере и никуда не отправляется. Перед тиражом проверьте образец камерой.
         </p>
         <div className="qr-grid">
           {links
@@ -126,39 +135,44 @@ export function ShareTab() {
         </div>
       </section>
 
-      <section className="card form-grid" aria-labelledby="sh-posts">
-        <h2 id="sh-posts" style={{ fontSize: 20 }}>
+      <section className="share-flat share-posts" aria-labelledby="sh-posts">
+        <h2 id="sh-posts" className="share-h">
           Готовые тексты
         </h2>
-        <PostBlock title="Пост в группу ВК: «Теперь можно записаться онлайн»" text={bookingPost(studio, book.url)} testId="post-book" />
-        {promos.map((p) => (
-          <PostBlock key={p.id} title={`Пост про акцию «${p.title}»`} text={promoPost(studio, p, links.find((l) => l.id === `promo-${p.id}`)!.url, now)} testId={`post-promo-${p.id}`} />
-        ))}
+        <div className="share-post-row">
+          <PostBlock title="Пост в группу ВК: «Теперь можно записаться онлайн»" text={bookingPost(studio, book.url)} testId="post-book" />
+          {promos.map((p) => (
+            <PostBlock key={p.id} title={`Пост про акцию «${p.title}»`} text={promoPost(studio, p, links.find((l) => l.id === `promo-${p.id}`)!.url, now)} testId={`post-promo-${p.id}`} />
+          ))}
+        </div>
       </section>
 
-      <section className="card" aria-labelledby="sh-where" style={{ display: "grid", gap: 12 }}>
-        <h2 id="sh-where" style={{ fontSize: 20 }}>
-          Куда поставить ссылку
-        </h2>
-        <div>
-          <h3 style={{ fontSize: 16 }}>Группа ВКонтакте</h3>
-          <ol className="share-steps">
-            <li>Опубликуйте пост выше и закрепите его.</li>
-            <li>Управление сообществом → «Кнопка действия» → включите её и вставьте ссылку на запись (тип кнопки — переход на сайт или запись, названия в ВК иногда меняются).</li>
-            <li>Добавьте ссылку на запись в блок «Ссылки» и в описание группы.</li>
-            <li>Под каждым постом про акцию оставляйте ссылку на страницу акции из списка выше, а не «пишите в личку».</li>
-          </ol>
-        </div>
-        <div>
-          <h3 style={{ fontSize: 16 }}>Карточка в 2ГИС и на Яндекс Картах</h3>
-          <ol className="share-steps">
-            <li>Войдите в кабинет для бизнеса на сайте 2ГИС (для Яндекса — Яндекс Бизнес).</li>
-            <li>В карточке организации найдите поле сайта или ссылки на запись и вставьте ссылку на запись. Если отдельной кнопки записи нет, ссылка в поле «Сайт» тоже подойдёт.</li>
-            <li>Правки карточки проходят проверку: ссылка появляется не сразу.</li>
-          </ol>
+      <details className="share-where">
+        <summary>
+          <h2 className="share-h">Куда поставить ссылку</h2>
+          <CaretDown size={20} weight="bold" aria-hidden className="share-caret" />
+        </summary>
+        <div className="share-where-body">
+          <div>
+            <h3 className="share-sub">Группа ВКонтакте</h3>
+            <ol className="share-steps">
+              <li>Опубликуйте пост выше и закрепите его.</li>
+              <li>Управление сообществом → «Кнопка действия» → включите её и вставьте ссылку на запись (тип кнопки — переход на сайт или запись, названия в ВК иногда меняются).</li>
+              <li>Добавьте ссылку на запись в блок «Ссылки» и в описание группы.</li>
+              <li>Под каждым постом про акцию оставляйте ссылку на страницу акции из списка выше, а не «пишите в личку».</li>
+            </ol>
+          </div>
+          <div>
+            <h3 className="share-sub">Карточка в 2ГИС и на Яндекс Картах</h3>
+            <ol className="share-steps">
+              <li>Войдите в кабинет для бизнеса на сайте 2ГИС (для Яндекса — Яндекс Бизнес).</li>
+              <li>В карточке организации найдите поле сайта или ссылки на запись и вставьте ссылку на запись. Если отдельной кнопки записи нет, ссылка в поле «Сайт» тоже подойдёт.</li>
+              <li>Правки карточки проходят проверку: ссылка появляется не сразу.</li>
+            </ol>
+          </div>
           <p className="muted small">Названия пунктов в кабинетах 2ГИС и Яндекса меняются, сверяйтесь с подсказками на их страницах.</p>
         </div>
-      </section>
+      </details>
     </div>
   );
 }

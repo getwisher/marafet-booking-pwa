@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CaretDown, Check, PencilSimple, Trash } from "@phosphor-icons/react";
 import { isPromoActive, promoLeftText, promoUntilText } from "@core/promos.ts";
 import { promoSchema, type Promo } from "@core/studioSchema.ts";
 import { localDate, nextDate } from "@core/slots.ts";
@@ -38,16 +39,27 @@ export function PromosTab() {
   const tz = studio.timezone;
   const [items, setItems] = useState<Draft[]>(studio.promos.map(toDraft));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // раскрытые списки услуг: у новых акций список открыт, у сохранённых свёрнут до чипов
+  const [openPickers, setOpenPickers] = useState<Set<string>>(new Set());
+  const togglePicker = (id: string, open: boolean) =>
+    setOpenPickers((s) => {
+      const next = new Set(s);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   useEffect(() => setItems(studio.promos.map(toDraft)), [studio.promos]);
   const save = useOwnerMutation(studio.slug, (list: Promo[]) => api.updateStudio(studio.slug, { promos: list }));
   const bookable = studio.services.filter((s) => s.active && s.bookable);
 
   const update = (i: number, patch: Partial<Draft>) => setItems((l) => l.map((p, j) => (j === i ? { ...p, ...patch } : p)));
-  const add = () =>
+  const add = () => {
+    const id = `promo-${Date.now().toString(36)}`;
+    togglePicker(id, true);
     setItems((l) => [
       ...l,
       {
-        id: `promo-${Date.now().toString(36)}`,
+        id,
         title: "",
         description: "",
         serviceIds: [],
@@ -57,6 +69,7 @@ export function PromosTab() {
         active: true,
       },
     ]);
+  };
 
   function onSave() {
     const parsed: Promo[] = [];
@@ -82,74 +95,125 @@ export function PromosTab() {
       parsed.push(r.data);
     }
     save.mutate(parsed, {
-      onSuccess: () => setMsg({ ok: true, text: "Сохранено. Действующие акции уже на главной." }),
+      onSuccess: () => {
+        setOpenPickers(new Set());
+        setMsg({ ok: true, text: "Сохранено. Действующие акции уже на главной." });
+      },
       onError: (e) => setMsg({ ok: false, text: e.message }),
     });
   }
 
+
   const now = new Date();
   return (
-    <div className="editor-table" style={{ maxWidth: 820 }}>
-      <p className="muted">
+    <div className="promo-admin">
+      <p className="muted promo-admin-lead">
         Акция показывается на главной до конца последнего дня и скрывается сама. Кнопка «Записаться» открывает запись с выбранными услугами, в записи останется метка акции.
       </p>
-      {items.length === 0 && <p>Акций пока нет.</p>}
+      {items.length === 0 && (
+        <div className="promo-empty">
+          <strong>Акций пока нет</strong>
+          <p className="muted small">Добавьте первую: название, цена и последний день. Она появится на главной со сроком, а записи по ней будут видны во вкладке «Записи».</p>
+        </div>
+      )}
       {items.map((p, i) => {
         const promo = studio.promos.find((x) => x.id === p.id);
         const live = promo && isPromoActive(promo, now, tz);
+        const expired = !!promo && promo.active && !live;
+        const state = !promo ? "new" : !promo.active ? "off" : live ? "live" : "ended";
+        const pickerOpen = openPickers.has(p.id) || p.serviceIds.length === 0;
+        const chosen = bookable.filter((s) => p.serviceIds.includes(s.id));
         return (
-          <section key={p.id} className="card form-grid" data-testid="promo-editor" aria-label={`Акция ${i + 1}`}>
-            <p className="small muted">
-              {!promo
-                ? "Новая, ещё не сохранена"
-                : !promo.active
-                  ? "Выключена"
-                  : live
-                    ? `Действует: ${promoUntilText(promo)}, ${promoLeftText(promo, now, tz)}`
-                    : "Срок закончился, на сайте не показывается"}
-            </p>
-            <Field id={`p-title-${i}`} label="Заголовок">
-              <input id={`p-title-${i}`} value={p.title} maxLength={80} onChange={(e) => update(i, { title: e.target.value })} />
-            </Field>
-            <Field id={`p-desc-${i}`} label="Описание">
-              <textarea id={`p-desc-${i}`} value={p.description} maxLength={400} onChange={(e) => update(i, { description: e.target.value })} />
-            </Field>
-            <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend style={{ marginBottom: 4 }}>Услуги по акции</legend>
-              {bookable.map((s) => (
-                <label key={s.id} className="check">
-                  <input
-                    type="checkbox"
-                    checked={p.serviceIds.includes(s.id)}
-                    onChange={(e) => update(i, { serviceIds: e.target.checked ? [...p.serviceIds, s.id] : p.serviceIds.filter((x) => x !== s.id) })}
-                  />{" "}
-                  {s.name}
-                </label>
-              ))}
-            </fieldset>
-            <div className="inline-form">
-              <Field id={`p-price-${i}`} label="Цена по акции, ₽" hint="можно оставить пустой">
-                <input id={`p-price-${i}`} inputMode="numeric" value={p.price} onChange={(e) => update(i, { price: digits(e.target.value) })} />
-              </Field>
-              <Field id={`p-old-${i}`} label="Старая цена, ₽">
-                <input id={`p-old-${i}`} inputMode="numeric" value={p.oldPrice} onChange={(e) => update(i, { oldPrice: digits(e.target.value) })} />
-              </Field>
-              <Field id={`p-end-${i}`} label="Последний день акции">
-                <input id={`p-end-${i}`} type="date" value={p.endsOn} onChange={(e) => update(i, { endsOn: e.target.value })} />
-              </Field>
-            </div>
-            <div className="btn-row">
-              <label className="check">
-                <input type="checkbox" checked={p.active} onChange={(e) => update(i, { active: e.target.checked })} /> включена
-              </label>
-              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
-                Удалить
-              </button>
-            </div>
+          <section key={p.id} className="card promo-editor" data-testid="promo-editor" data-state={state} aria-label={`Акция ${i + 1}`}>
+            <details open={!expired}>
+              <summary className="promo-editor-head">
+                <span className="promo-editor-title">
+                  <strong>{p.title.trim() || "Новая акция"}</strong>
+                  <span className="small promo-editor-status">
+                    {!promo
+                      ? "Новая, ещё не сохранена"
+                      : !promo.active
+                        ? "Выключена"
+                        : live
+                          ? `Действует: ${promoUntilText(promo)}, ${promoLeftText(promo, now, tz)}`
+                          : "Срок закончился, на сайте не показывается"}
+                  </span>
+                </span>
+                <CaretDown size={20} weight="bold" aria-hidden className="promo-caret" />
+              </summary>
+              <div className="promo-editor-body form-grid">
+                <Field id={`p-title-${i}`} label="Заголовок">
+                  <input id={`p-title-${i}`} value={p.title} maxLength={80} onChange={(e) => update(i, { title: e.target.value })} />
+                </Field>
+                <Field id={`p-desc-${i}`} label="Описание">
+                  <textarea id={`p-desc-${i}`} value={p.description} maxLength={400} rows={3} onChange={(e) => update(i, { description: e.target.value })} />
+                </Field>
+                <fieldset className="field promo-services-field">
+                  <legend>Услуги по акции</legend>
+                  {pickerOpen ? (
+                    <>
+                      <div className="svc-picker">
+                        {bookable.map((s) => (
+                          <label key={s.id} className="svc-option">
+                            <input
+                              type="checkbox"
+                              checked={p.serviceIds.includes(s.id)}
+                              onChange={(e) => update(i, { serviceIds: e.target.checked ? [...p.serviceIds, s.id] : p.serviceIds.filter((x) => x !== s.id) })}
+                            />
+                            <span>{s.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                      {p.serviceIds.length > 0 && (
+                        <button type="button" className="btn btn-ghost btn-sm promo-picker-done" onClick={() => togglePicker(p.id, false)}>
+                          <Check size={18} weight="bold" aria-hidden /> Свернуть, выбрано: {p.serviceIds.length}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <div className="svc-chosen">
+                      {chosen.map((s) => (
+                        <span key={s.id} className="svc-chip">
+                          {s.name}
+                        </span>
+                      ))}
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => togglePicker(p.id, true)}>
+                        <PencilSimple size={18} aria-hidden /> Изменить
+                      </button>
+                    </div>
+                  )}
+                </fieldset>
+                <div className="promo-fields">
+                  <Field id={`p-price-${i}`} label="Цена по акции, ₽">
+                    <input id={`p-price-${i}`} inputMode="numeric" value={p.price} onChange={(e) => update(i, { price: digits(e.target.value) })} />
+                  </Field>
+                  <Field id={`p-old-${i}`} label="Старая цена, ₽">
+                    <input id={`p-old-${i}`} inputMode="numeric" value={p.oldPrice} onChange={(e) => update(i, { oldPrice: digits(e.target.value) })} />
+                  </Field>
+                  <Field id={`p-end-${i}`} label="Последний день акции">
+                    <input id={`p-end-${i}`} type="date" value={p.endsOn} onChange={(e) => update(i, { endsOn: e.target.value })} />
+                  </Field>
+                </div>
+                <p className="small muted promo-fields-hint">Цену по акции можно оставить пустой.</p>
+                <div className="promo-editor-foot">
+                  <label className="check">
+                    <input type="checkbox" checked={p.active} onChange={(e) => update(i, { active: e.target.checked })} /> включена
+                  </label>
+                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
+                    <Trash size={18} aria-hidden /> Удалить
+                  </button>
+                </div>
+              </div>
+            </details>
           </section>
         );
       })}
-      <div className="btn-row">
+      {msg && (
+        <div className={`alert ${msg.ok ? "alert-ok" : "alert-error"}`} role={msg.ok ? "status" : "alert"}>
+          {msg.text}
+        </div>
+      )}
+      <div className="promo-savebar">
         <button className="btn btn-secondary" type="button" onClick={add}>
           Добавить акцию
         </button>
@@ -157,11 +221,6 @@ export function PromosTab() {
           Сохранить акции
         </button>
       </div>
-      {msg && (
-        <div className={`alert ${msg.ok ? "alert-ok" : "alert-error"}`} role={msg.ok ? "status" : "alert"}>
-          {msg.text}
-        </div>
-      )}
     </div>
   );
 }

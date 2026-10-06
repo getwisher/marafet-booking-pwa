@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -54,13 +54,7 @@ export function OwnerPage() {
         </button>
       </div>
       <PushCard />
-      <div className="owner-tabs" role="tablist" style={{ marginTop: 16 }}>
-        {TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <OwnerTabs tab={tab} onChange={setTab} />
       <div role="tabpanel" style={{ paddingBottom: 40 }}>
         {tab === "bookings" && <BookingsTab />}
         {tab === "new" && <ManualBookingTab onDone={() => setTab("bookings")} />}
@@ -74,6 +68,52 @@ export function OwnerPage() {
             <AssistantChat mode="owner" />
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Вкладки кабинета. На телефоне все 8 не помещаются: лента листается, края гаснут градиентом
+ * (видно, что есть ещё), выбранная вкладка сама прокручивается в центр.
+ */
+function OwnerTabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.scrollLeft > 4;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const active = el.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (active && el.scrollWidth > el.clientWidth) {
+      const left = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollTo({ left: Math.max(0, left), behavior: smooth ? "smooth" : "auto" });
+    }
+    measure();
+  }, [tab, measure]);
+
+  useEffect(() => {
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+
+  return (
+    <div className="owner-tabs-wrap" data-fade-start={edges.start || undefined} data-fade-end={edges.end || undefined}>
+      <div className="owner-tabs" role="tablist" ref={ref} onScroll={measure}>
+        {TABS.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => onChange(id)}>
+            {label}
+          </button>
+        ))}
       </div>
     </div>
   );

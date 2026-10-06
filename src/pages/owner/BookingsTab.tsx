@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, ChatCircleText, Check, Tag, WarningCircle } from "@phosphor-icons/react";
 import { formatRub, STATUS_LABEL, type BookingFull, type BookingStatus } from "@core/booking.ts";
 import { promoStats } from "@core/promos.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "@core/slots.ts";
@@ -85,15 +85,20 @@ export function BookingsTab() {
 
       {byPromo.length > 0 && (
         <section className="card promo-stats" aria-label="Записи по акциям" data-testid="promo-stats">
-          <h3>Записи по акциям</h3>
+          <h3>
+            <Tag size={18} aria-hidden /> Записи по акциям
+          </h3>
           <ul>
             {byPromo.map((s) => (
               <li key={s.promoId}>
-                <span>{s.title}</span>
-                <b>
-                  {s.count}
-                  {s.cancelled > 0 && <span className="muted small"> (+{s.cancelled} отменено)</span>}
-                </b>
+                <span className="promo-stats-title">{s.title}</span>
+                <span className="promo-stats-count">
+                  <b>{s.count}</b>
+                  <span className="muted small">
+                    {plural(s.count, "запись", "записи", "записей")}
+                    {s.cancelled > 0 && ` (+${s.cancelled} отменено)`}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
@@ -128,6 +133,12 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
     status.mutate(s, { onError: (e) => setError(e.message) });
   };
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // подтверждение «скопировано» — лёгкое, само исчезает; ошибку оставляем, пока не исправят
+  useEffect(() => {
+    if (!note?.ok) return;
+    const t = setTimeout(() => setNote(null), 6000);
+    return () => clearTimeout(t);
+  }, [note]);
   async function askReview() {
     const targets = reviewTargets(studio);
     if (!targets.length) return setNote({ ok: false, text: "Сначала добавьте ссылки на отзывы: вкладка «Студия» → «Отзывы после визита»." });
@@ -171,7 +182,7 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
           {error}
         </div>
       )}
-      <div className="btn-row">
+      <div className="btn-row booking-actions">
         {b.status === "booked" && (
           <button className="btn btn-primary btn-sm" onClick={() => run("arrived")} disabled={status.isPending}>
             {studio.niche === "beauty" ? "Клиент пришёл" : "Машина принята"}
@@ -184,7 +195,7 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
         )}
         {b.status === "done" && (
           <button className="btn btn-secondary btn-sm" onClick={askReview} data-testid="ask-review">
-            Попросить отзыв
+            <ChatCircleText size={18} aria-hidden /> Попросить отзыв
           </button>
         )}
         {b.status !== "cancelled" && (
@@ -214,9 +225,10 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
         )}
       </div>
       {note && (
-        <div className={`alert ${note.ok ? "alert-ok" : "alert-error"}`} role="status">
-          {note.text}
-        </div>
+        <p className={`inline-note${note.ok ? " is-ok" : ""}`} role="status">
+          {note.ok ? <Check size={18} weight="bold" aria-hidden /> : <WarningCircle size={18} aria-hidden />}
+          <span>{note.text}</span>
+        </p>
       )}
       {panel === "pay" && <PaymentForm booking={b} onDone={() => setPanel(null)} />}
       {panel === "move" && <MoveForm booking={b} onDone={() => setPanel(null)} />}
