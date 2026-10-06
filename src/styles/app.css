@@ -1573,3 +1573,67 @@ p {
   font: 600 13px/1.3 var(--font-body);
   color: var(--accent);
 }
+
+/* ---------- «Поделиться» ---------- */
+
+.share-row {
+  display: grid;
+  gap: 6px;
+}
+.share-field {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.share-field input {
+  flex: 1;
+  min-width: 0;
+}
+.share-post {
+  display: grid;
+  gap: 8px;
+}
+.share-post textarea {
+  width: 100%;
+  font: 400 15px/1.5 var(--font-body);
+}
+.share-steps {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  line-height: 1.5;
+}
+.qr-grid {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 700px) {
+  .qr-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.qr-card {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.qr-preview {
+  flex: none;
+  background: #fff;
+  border-radius: 4px;
+  line-height: 0;
+}
+.qr-preview img {
+  display: block;
+  border-radius: 4px;
+}
+.qr-actions {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+}

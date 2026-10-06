@@ -10,6 +10,7 @@ import { BookingsTab } from "./BookingsTab.tsx";
 import { GalleryTab } from "./GalleryTab.tsx";
 import { ManualBookingTab } from "./ManualBookingTab.tsx";
 import { PromosTab } from "./PromosTab.tsx";
+import { ShareTab } from "./ShareTab.tsx";
 import { ServicesTab } from "./ServicesTab.tsx";
 import { PushCard } from "./PushCard.tsx";
 import { StudioTab } from "./StudioTab.tsx";
@@ -19,6 +20,7 @@ const TABS = [
   ["new", "Новая запись"],
   ["services", "Услуги"],
   ["promos", "Акции"],
+  ["share", "Поделиться"],
   ["gallery", "Фото работ"],
   ["studio", "Студия"],
   ["assistant", "Помощник"],
@@ -64,6 +66,7 @@ export function OwnerPage() {
         {tab === "new" && <ManualBookingTab onDone={() => setTab("bookings")} />}
         {tab === "services" && <ServicesTab />}
         {tab === "promos" && <PromosTab />}
+        {tab === "share" && <ShareTab />}
         {tab === "gallery" && <GalleryTab />}
         {tab === "studio" && <StudioTab />}
         {tab === "assistant" && (
