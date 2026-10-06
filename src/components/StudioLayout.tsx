@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { CalendarCheck, House, ListBullets } from "@phosphor-icons/react";
 import { Theme } from "@astryxdesign/core/theme";
@@ -6,7 +6,9 @@ import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { useSlug, useStudio } from "../data/hooks.ts";
 import type { Studio } from "../data/index.ts";
 import { applyDocumentBrand, brandStyle } from "../lib/brand.ts";
-import { AssistantSheet } from "./Assistant.tsx";
+
+// помощник открывается по кнопке — его код подгружается при первом нажатии
+const AssistantSheet = lazy(() => import("./Assistant.tsx").then((m) => ({ default: m.AssistantSheet })));
 
 interface StudioCtx {
   studio: Studio;
@@ -113,11 +115,9 @@ export function StudioLayout() {
             </nav>
           )}
           {assistant.open && (
-            <AssistantSheet
-              mode="client"
-              initialQuestion={assistant.question}
-              onClose={() => setAssistant({ open: false })}
-            />
+            <Suspense fallback={null}>
+              <AssistantSheet mode="client" initialQuestion={assistant.question} onClose={() => setAssistant({ open: false })} />
+            </Suspense>
           )}
         </div>
       </Ctx.Provider>
