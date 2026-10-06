@@ -36,6 +36,7 @@ export function loadTenant(slug: string): StudioConfig | null {
     ...c,
     brand: { ...c.brand, logo: r(c.brand.logo), logoWide: c.brand.logoWide && r(c.brand.logoWide), heroPhoto: r(c.brand.heroPhoto), heroPhotoSmall: c.brand.heroPhotoSmall && r(c.brand.heroPhotoSmall) },
     gallery: c.gallery.map((g) => ({ ...g, photo: r(g.photo) })),
+    promos: c.promos.map((p) => ({ ...p, photo: p.photo && r(p.photo) })),
     pwa: { ...c.pwa, icon: r(c.pwa.icon) },
   };
 }

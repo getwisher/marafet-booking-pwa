@@ -34,6 +34,8 @@ export interface NewBooking extends CustomerInput {
   serviceId: string;
   start: string;
   idempotencyKey: string;
+  /** акция, по которой пришёл клиент */
+  promoId?: string;
 }
 
 export interface OwnerSession {

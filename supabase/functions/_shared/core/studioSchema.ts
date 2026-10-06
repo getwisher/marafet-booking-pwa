@@ -68,6 +68,30 @@ export type GalleryItem = z.infer<typeof galleryItemSchema>;
 
 export const infoCardSchema = z.object({ title: z.string().min(2).max(60), text: z.string().min(2).max(240) });
 
+/** Акция со сроком: действует до конца дня endsOn по часовому поясу студии, потом скрывается сама */
+export const promoSchema = z
+  .object({
+    id: slug,
+    title: z.string().min(2).max(80),
+    description: z.string().max(400).default(""),
+    /** услуги, на которые действует акция (id из services) */
+    serviceIds: z.array(z.string().min(1)).min(1).max(30),
+    /** цена по акции, ₽ (необязательна: акции вроде «3+1» без цены) */
+    price: z.number().int().positive().optional(),
+    oldPrice: z.number().int().positive().optional(),
+    /** последний день акции, ГГГГ-ММ-ДД */
+    endsOn: isoDate,
+    /** путь к фото внутри папки студии или полный URL */
+    photo: z.string().min(3).optional(),
+    /** владелец может выключить акцию, не удаляя её */
+    active: z.boolean().default(true),
+  })
+  .refine((p) => p.oldPrice === undefined || p.price === undefined || p.oldPrice > p.price, {
+    message: "Старая цена должна быть больше цены по акции",
+    path: ["oldPrice"],
+  });
+export type Promo = z.infer<typeof promoSchema>;
+
 export const brandSchema = z.object({
   scheme: z.enum(["dark", "light"]),
   colors: z.object({
@@ -140,6 +164,8 @@ export const studioSchema = z.object({
     })
     .optional(),
   infoCards: z.array(infoCardSchema).length(3),
+  /** акции со сроком: блок «Акции» на главной, страница /promo/<id>, метка в записи */
+  promos: z.array(promoSchema).max(20).default([]),
   /** необязательный блок «О мастере / О студии»: фото берётся из галереи по id */
   about: z
     .object({
@@ -191,10 +217,16 @@ export const studioEditableSchema = studioSchema.pick({
   brand: true,
   legal: true,
   infoCards: true,
+  promos: true,
   schedule: true,
   booking: true,
 });
 export type StudioEditable = z.infer<typeof studioEditableSchema>;
+/**
+ * Частичное сохранение из кабинета. promos здесь без значения по умолчанию: у .partial() зашитое «[]»
+ * подставилось бы при любом сохранении и стёрло акции.
+ */
+export const studioPatchSchema = studioEditableSchema.partial().extend({ promos: z.array(promoSchema).max(20).optional() });
 
 // ---------- контраст (WCAG) ----------
 

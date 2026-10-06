@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { customerSchema, formatDuration, formatPrice } from "@core/booking.ts";
 import { priceClass } from "../lib/price.ts";
+import { activePromos, promoPriceText, promoUntilText } from "@core/promos.ts";
 import { localDate } from "@core/slots.ts";
 import { useDays, usePrefetchDays, useSlots } from "../data/hooks.ts";
 import { api, ApiError } from "../data/index.ts";
@@ -23,10 +24,16 @@ export function BookPage() {
   const qc = useQueryClient();
   const tz = studio.timezone;
   const bookable = studio.services.filter((s) => s.active && s.bookable);
-  const categories = [...new Set(bookable.map((s) => s.category))];
+
+  // ?promo=<id>: пришли с акции — показываем только её услуги и сохраняем метку в записи
+  const promoParam = params.get("promo");
+  const promo = promoParam ? activePromos(studio, new Date()).find((p) => p.id === promoParam) : undefined;
+  const listed = promo ? bookable.filter((s) => promo.serviceIds.includes(s.id)) : bookable;
+  const categories = [...new Set(listed.map((s) => s.category))];
 
   const serviceId = params.get("service") ?? undefined;
   const service = bookable.find((s) => s.id === serviceId);
+  const appliedPromo = promo && service && promo.serviceIds.includes(service.id) ? promo : undefined;
   const presetStart = params.get("start") ?? undefined;
   const [date, setDate] = useState<string | undefined>(presetStart ? localDate(new Date(presetStart), tz) : undefined);
   const [start, setStart] = useState<string | undefined>(presetStart);
@@ -58,7 +65,7 @@ export function BookPage() {
   const chosenSlot = useMemo(() => slots.data?.find((s) => s.start === start), [slots.data, start]);
 
   function pickService(id: string) {
-    setParams({ service: id }, { replace: true });
+    setParams(promo ? { service: id, promo: promo.id } : { service: id }, { replace: true });
     setDate(undefined);
     setStart(undefined);
     setStep(1);
@@ -87,6 +94,7 @@ export function BookPage() {
         serviceId: service.id,
         start,
         idempotencyKey: idemKey.current,
+        promoId: appliedPromo?.id,
         ...form,
       });
       rememberBooking(studio.slug, { id: booking.id, token: booking.token, start: booking.start });
@@ -118,6 +126,14 @@ export function BookPage() {
           {studio.name} · {studio.address}
         </p>
       </div>
+      {promo && (
+        <aside className="promo-banner" aria-label="Акция">
+          <strong>{promo.title}</strong>
+          <span>
+            {[promoPriceText(promo), promoUntilText(promo)].filter(Boolean).join(" · ")}
+          </span>
+        </aside>
+      )}
       <div className="steps" aria-hidden>
         <span className={step >= 0 ? "done" : ""} />
         <span className={step >= 1 ? "done" : ""} />
@@ -141,7 +157,7 @@ export function BookPage() {
                 {cat}
               </p>
               <div className="service-pick">
-                {bookable
+                {listed
                   .filter((s) => s.category === cat)
                   .map((s) => (
                     <button
@@ -306,6 +322,12 @@ export function BookPage() {
                 <span>Стоимость</span>
                 <span>{formatPrice(service.price)}</span>
               </div>
+              {appliedPromo && (
+                <div className="summary-row">
+                  <span>Акция</span>
+                  <span>{[appliedPromo.title, promoPriceText(appliedPromo)].filter(Boolean).join(" · ")}</span>
+                </div>
+              )}
               <div className="summary-row" style={{ borderBottom: 0 }}>
                 <span>Адрес</span>
                 <span>{studio.address}</span>

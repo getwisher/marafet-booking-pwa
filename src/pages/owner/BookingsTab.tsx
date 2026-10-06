@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { formatRub, STATUS_LABEL, type BookingFull, type BookingStatus } from "@core/booking.ts";
+import { promoStats } from "@core/promos.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "@core/slots.ts";
 import { WEEKDAYS } from "@core/studioSchema.ts";
 import { useOwnerMutation, useSlots } from "../../data/hooks.ts";
@@ -35,6 +36,7 @@ export function BookingsTab() {
   const active = list.filter((b) => b.status !== "cancelled");
   const cancelled = list.filter((b) => b.status === "cancelled");
 
+  const byPromo = promoStats(startedHere, studio.promos);
   const shift = (dir: 1 | -1) => setAnchor(nextDate(anchor, dir * (period === "day" ? 1 : 7)));
 
   return (
@@ -79,6 +81,23 @@ export function BookingsTab() {
         </div>
       </div>
 
+      {byPromo.length > 0 && (
+        <section className="card promo-stats" aria-label="Записи по акциям" data-testid="promo-stats">
+          <h3>Записи по акциям</h3>
+          <ul>
+            {byPromo.map((s) => (
+              <li key={s.promoId}>
+                <span>{s.title}</span>
+                <b>
+                  {s.count}
+                  {s.cancelled > 0 && <span className="muted small"> (+{s.cancelled} отменено)</span>}
+                </b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {bookings.isLoading && <div className="skeleton" style={{ height: 160 }} />}
       {bookings.data && active.length === 0 && <p className="muted">Записей нет.</p>}
       {active.map((b) => (
@@ -122,6 +141,11 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
         </div>
         <StatusPill status={b.status} label={STATUS_LABEL[b.status]} />
       </div>
+      {b.promoId && (
+        <p className="promo-tag" data-testid="promo-tag">
+          Акция: {studio.promos.find((p) => p.id === b.promoId)?.title ?? "удалена"}
+        </p>
+      )}
       <div className="small muted">
         {b.customerName} · <a href={`tel:${b.phone}`}>{b.phone}</a>
         {box ? ` · ${box}` : ""} · {b.priceText} · {b.source === "manual" ? "вручную" : "онлайн"}

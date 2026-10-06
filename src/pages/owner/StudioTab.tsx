@@ -19,11 +19,11 @@ const COLOR_LABEL: Record<string, string> = {
   accent: "Акцент",
 };
 
-const legalOf = (d: StudioEditable) => d.legal ?? { operator: "", inn: "", email: "" };
+const legalOf = (d: Omit<StudioEditable, "promos">) => d.legal ?? { operator: "", inn: "", email: "" };
 
 export function StudioTab() {
   const { studio } = useStudioCtx();
-  const [d, setD] = useState<StudioEditable>({
+  const [d, setD] = useState<Omit<StudioEditable, "promos">>({
     name: studio.name,
     shortName: studio.shortName,
     tagline: studio.tagline,

@@ -4,6 +4,7 @@ import { describeSchedule } from "@core/assistant.ts";
 import { formatDuration, formatPrice } from "@core/booking.ts";
 import { priceClass } from "../lib/price.ts";
 import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
+import { PromoSection } from "../components/PromoSection.tsx";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Reveal } from "../components/ui.tsx";
 import { HomeEditorial } from "./HomeEditorial.tsx";
@@ -77,6 +78,8 @@ export function HomePage() {
           </Reveal>
         </div>
       </section>
+
+      <PromoSection />
 
       <section className="section" style={{ paddingTop: 0 }} aria-label="Коротко о студии">
         <div className="container info-grid">

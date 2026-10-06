@@ -268,3 +268,22 @@ describe("права (RLS)", () => {
     await expect(vaultBook(null, null, "70000000-0000-4000-8000-000000000002", "not-a-hash", uuid(42))).rejects.toThrow(/phone_hash/);
   });
 });
+
+describe("акции", () => {
+  it("метка акции сохраняется в записи, у старых записей её нет", async () => {
+    const r = await as(
+      "service_role",
+      null,
+      `select promo_id from public.create_booking($1, $2, $3::uuid[], '2026-11-20T05:00:00Z', '2026-11-20T06:00:00Z', '2026-11-20T06:30:00Z', 'Иван', '+79190000000', 'Kia', '', $4, 'online', null, null, 'autumn')`,
+      [ids.studioA, ids.service, [ids.box1], uuid(60)],
+    );
+    expect(r.rows[0].promo_id).toBe("autumn");
+    const plain = await as(
+      "service_role",
+      null,
+      `select promo_id from public.create_booking($1, $2, $3::uuid[], '2026-11-21T05:00:00Z', '2026-11-21T06:00:00Z', '2026-11-21T06:30:00Z', 'Иван', '+79190000000', 'Kia', '', $4)`,
+      [ids.studioA, ids.service, [ids.box1], uuid(61)],
+    );
+    expect(plain.rows[0].promo_id).toBeNull();
+  });
+});

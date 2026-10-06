@@ -78,6 +78,7 @@ export function AssistantChat({ mode, initialQuestion }: { mode: "client" | "own
       const p = new URLSearchParams();
       if (a.serviceId) p.set("service", a.serviceId);
       if (a.start) p.set("start", a.start);
+      if (a.promoId) p.set("promo", a.promoId);
       navigate(`${base}/zapis?${p.toString()}`);
     }
   }

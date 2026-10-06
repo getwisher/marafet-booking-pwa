@@ -10,15 +10,16 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { ru } from "date-fns/locale";
 import { formatPrice, formatRub, STATUS_LABEL, type BookingFull, type Payment } from "./booking.ts";
+import { activePromos, promoLeftText, promoPriceText, promoUntilText } from "./promos.ts";
 import { REF, scrubPersonal, type Pseudonyms } from "./privacy.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "./slots.ts";
-import { safeHref, WEEKDAYS, type Service, type StudioConfig } from "./studioSchema.ts";
+import { safeHref, WEEKDAYS, type Promo, type Service, type StudioConfig } from "./studioSchema.ts";
 
 export type AssistantAction =
   | { kind: "call"; label: string; href: string }
   | { kind: "vk"; label: string; href: string }
   | { kind: "route"; label: string; href: string }
-  | { kind: "book"; label: string; serviceId?: string; start?: string };
+  | { kind: "book"; label: string; serviceId?: string; start?: string; promoId?: string };
 
 export interface AssistantReply {
   text: string;
@@ -39,6 +40,8 @@ export interface ChatMessage {
 
 type StudioInfo = Pick<StudioConfig, "name" | "address" | "city" | "contacts" | "schedule" | "timezone" | "booking"> & {
   services: Service[];
+  /** действующие и прошедшие акции; помощник называет только действующие */
+  promos?: Promo[];
 };
 
 export interface ClientToolContext {
@@ -138,12 +141,33 @@ export const CLIENT_TOOLS = [
   {
     type: "function" as const,
     function: {
+      name: "list_promos",
+      description: "Действующие акции студии: условия, цена, срок, услуги. Вызывай, когда спрашивают про акции, скидки и выгодные предложения.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
       name: "studio_info",
       description: "Адрес, как добраться, телефон, VK, график работы и правила записи/отмены.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
     },
   },
 ];
+
+/** Действующие акции для ответа клиенту: без персональных данных, сроки уже в тексте */
+function promoList(studio: StudioInfo, now: Date) {
+  const tz = studio.timezone;
+  return activePromos({ promos: studio.promos ?? [], timezone: tz }, now).map((p) => ({
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    price: promoPriceText(p),
+    valid: `${promoUntilText(p)}, ${promoLeftText(p, now, tz)}`,
+    services: p.serviceIds.map((id) => studio.services.find((s) => s.id === id)?.name).filter(Boolean),
+  }));
+}
 
 export async function runClientTool(name: string, args: Record<string, unknown>, ctx: ClientToolContext): Promise<unknown> {
   const { studio } = ctx;
@@ -171,6 +195,10 @@ export async function runClientTool(name: string, args: Record<string, unknown>,
         note: slots.length ? undefined : "Свободных окон в горизонте записи нет — предложи позвонить.",
       };
     }
+    case "list_promos": {
+      const list = promoList(studio, ctx.now);
+      return list.length ? list : { note: "Сейчас действующих акций нет." };
+    }
     case "studio_info":
       return {
         name: studio.name,
@@ -192,7 +220,7 @@ export function clientSystemPrompt(studio: StudioInfo, now: Date): string {
     `Ты — помощник детейлинг-студии «${studio.name}» (${studio.city}). Отвечай по-русски, коротко (до 5 предложений), дружелюбно, без эмодзи.`,
     `Сейчас ${formatInTimeZone(now, studio.timezone, "yyyy-MM-dd HH:mm, EEEE", { locale: ru })} по времени студии.`,
     "Факты бери ТОЛЬКО из результатов инструментов. Никогда не придумывай цены, свободное время, скидки, адреса или услуги.",
-    "Перед ответом о ценах вызови list_services, о времени — find_free_slots, об адресе/графике — studio_info.",
+    "Перед ответом о ценах вызови list_services, о времени — find_free_slots, об адресе/графике — studio_info, об акциях и скидках — list_promos.",
     "Если непонятно, на какую услугу нужно время — задай уточняющий вопрос и перечисли 2–4 подходящие услуги.",
     "Ты не видишь чужие записи и данные клиентов и не можешь записать сам — предложи кнопку записи в приложении.",
     "Если вопрос не про студию — вежливо верни разговор к услугам студии.",
@@ -206,6 +234,7 @@ const RX = {
   slot: /(окн|окош|свобод|ближайш|когда|записат|запис|время|сегодня|завтра)/,
   place: /(где|адрес|найти|добрат|доехат|проехат|маршрут|карт|находит)/,
   hours: /(график|часы|во сколько|работает|режим|открыт)/,
+  promo: /(акци|скидк|выгодн|спецпредложен)/,
   phone: /(телефон|позвон|номер|связат|вк|vk)/,
 };
 
@@ -219,6 +248,20 @@ export async function answerClientFallback(
   const matched = matchServices(question, studio.services);
   const base = { mode: "fallback" as const, fallbackReason: reason, suggestions: [] as string[] };
 
+  if (RX.promo.test(q)) {
+    const promos = activePromos({ promos: studio.promos ?? [], timezone: studio.timezone }, ctx.now);
+    if (promos.length === 0) {
+      return { ...base, text: "Сейчас действующих акций нет. Обычные цены можно посмотреть в прайсе.", actions: contactActions(studio) };
+    }
+    const lines = promos.map((p) => [p.title, promoPriceText(p), `${promoUntilText(p)}, ${promoLeftText(p, ctx.now, studio.timezone)}`].filter(Boolean).join(" — "));
+    const first = promos[0];
+    const serviceId = first.serviceIds.length === 1 ? first.serviceIds[0] : undefined;
+    return {
+      ...base,
+      text: `Действующие акции: ${lines.join("; ")}.`,
+      actions: [{ kind: "book" as const, label: `Записаться по акции «${first.title}»`, serviceId, promoId: first.id }, ...contactActions(studio)],
+    };
+  }
   if (RX.place.test(q) && matched.length === 0) {
     const actions: AssistantAction[] = [];
     if (safeHref(studio.contacts.mapUrl)) actions.push({ kind: "route", label: "Маршрут", href: safeHref(studio.contacts.mapUrl)! });

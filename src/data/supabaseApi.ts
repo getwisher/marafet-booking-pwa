@@ -18,7 +18,7 @@ import {
   type StudioRow,
 } from "@core/rows.ts";
 import { checkSlot, type BusyRange } from "@core/slots.ts";
-import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioEditableSchema, type StudioConfig } from "@core/studioSchema.ts";
+import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioPatchSchema, type StudioConfig } from "@core/studioSchema.ts";
 import { emailToOwnerLogin, isOwnerLogin, ownerLoginToEmail } from "@core/ownerLogin.ts";
 import { downscaleImage } from "../lib/image.ts";
 import { ApiError, type DataApi, type DayAvailability, type PublicSlot } from "./api.ts";
@@ -338,7 +338,7 @@ export const supabaseApi: DataApi = {
   },
 
   async updateStudio(slug, patch) {
-    const merged = studioEditableSchema.partial().parse(patch);
+    const merged = studioPatchSchema.parse(patch);
     if (merged.brand) {
       const issues = brandContrastIssues(merged.brand);
       if (issues.length) throw new ApiError("contrast", issues.join("\n"));

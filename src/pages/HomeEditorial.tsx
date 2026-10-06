@@ -5,6 +5,7 @@ import { describeSchedule } from "@core/assistant.ts";
 import { formatDuration, formatPrice } from "@core/booking.ts";
 import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
 import { priceClass } from "../lib/price.ts";
+import { PromoSection } from "../components/PromoSection.tsx";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Reveal } from "../components/ui.tsx";
 
@@ -66,6 +67,8 @@ export function HomeEditorial() {
           </div>
         </dl>
       </section>
+
+      <PromoSection editorial />
 
       <section className="ed-notes" aria-label="Коротко о студии">
         <div className="container ed-notes-grid">

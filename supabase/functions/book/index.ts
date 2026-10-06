@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 import { createBookingSchema } from "../_shared/core/booking.ts";
+import { resolvePromoId } from "../_shared/core/promos.ts";
 import { scrubPersonal } from "../_shared/core/privacy.ts";
 import { bookingPublicFromRow, type BookingRow } from "../_shared/core/rows.ts";
 import { checkSlot, localDate, nextDate, zonedInstant } from "../_shared/core/slots.ts";
@@ -27,6 +28,7 @@ const vaultBookingSchema = z.object({
   car: z.string().trim().min(2).max(80),
   contactRef: z.string().uuid(),
   phoneHash: z.string().regex(/^[0-9a-f]{40}$/),
+  promoId: z.string().max(41).optional(),
 });
 
 type Input = {
@@ -40,6 +42,7 @@ type Input = {
   phone: string | null;
   contactRef: string | null;
   phoneHash: string | null;
+  promoId?: string;
 };
 
 async function readInput(req: Request): Promise<{ input: Input; key: string | null }> {
@@ -122,6 +125,8 @@ Deno.serve(
         p_source: "online",
         p_contact_ref: input.contactRef,
         p_phone_hash: input.phoneHash,
+        // метка акции — только действующая и относящаяся к этой услуге; иначе запись без метки
+        p_promo_id: resolvePromoId(studio.config, input.promoId, service.id, new Date()),
       })
       .single<BookingRow>();
     if (error) {

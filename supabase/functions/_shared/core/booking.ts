@@ -47,6 +47,8 @@ export const createBookingSchema = customerSchema.extend({
   start: z.iso.datetime({ offset: true }),
   /** ключ идемпотентности: повторное «Подтвердить» с тем же ключом вернёт ту же запись */
   idempotencyKey: z.string().uuid(),
+  /** акция, по которой пришёл клиент (id из promos студии); сервер сохранит метку, только если акция действует */
+  promoId: z.string().max(41).optional(),
 });
 export type CreateBookingInput = z.input<typeof createBookingSchema>;
 
@@ -77,6 +79,8 @@ export interface BookingPublic {
   priceText: string;
   /** контакты клиента лежат в «сейфе» (РФ) под этим номером; имя и телефон подставляются из «сейфа» */
   contactRef?: string;
+  /** акция, по которой пришла запись */
+  promoId?: string;
   /** секрет для просмотра/отмены без регистрации */
   token: string;
   canCancel: boolean;

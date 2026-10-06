@@ -681,3 +681,71 @@
     transition: none;
   }
 }
+
+/* ---------- акции ---------- */
+
+[data-style="editorial"] .promo-grid {
+  gap: var(--ed-s3);
+}
+[data-style="editorial"] .promo-card {
+  background: transparent;
+  border: 0;
+  border-top: var(--ed-hair);
+  border-radius: 0;
+  gap: var(--ed-s2);
+  padding-top: var(--ed-s3);
+}
+[data-style="editorial"] .promo-card:hover .promo-cta svg {
+  transform: translateX(4px);
+}
+[data-style="editorial"] .promo-photo,
+[data-style="editorial"] .promo-hero {
+  border-radius: var(--ed-r-img);
+}
+[data-style="editorial"] .promo-body {
+  padding: 0;
+  gap: var(--ed-s1);
+}
+[data-style="editorial"] .promo-until {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+[data-style="editorial"] .promo-price strong {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 28px;
+}
+[data-style="editorial"] .promo-cta {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+[data-style="editorial"] .promo-cta svg {
+  transition: transform var(--ed-dur) var(--ease);
+}
+[data-style="editorial"] .promo-banner {
+  border: 0;
+  border-top: var(--ed-hair);
+  border-bottom: var(--ed-hair);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--ed-s2) 0;
+}
+[data-style="editorial"] .promo-page {
+  gap: var(--ed-s2);
+  padding-top: var(--ed-s3);
+  padding-bottom: var(--ed-s5);
+}
+[data-style="editorial"] .promo-tag {
+  color: var(--text);
+}
+[data-style="editorial"] .promo-stats {
+  border-radius: var(--ed-r-img);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-style="editorial"] .promo-cta svg {
+    transition: none;
+  }
+}

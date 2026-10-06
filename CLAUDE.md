@@ -129,3 +129,15 @@ klub-krasoty-api.vercel.app, black-duck → black-duck-iota.vercel.app). Дем�
 кнопки-таблетки, монохром, без теней и тяжёлой анимации. Образец: tenants/luna-nails (vk.com/lunanails1213), https://luna-nails-chi.vercel.app/s/luna-nails/.
 Фото сжаты (всё ~450 КБ), логотип перекрашен в чёрный на прозрачном фоне, `icon.png` — исходная аватарка для PWA.
 Остальные 25 сайтов на Vercel остались в стиле classic; по желанию можно включить editorial другим студиям (нужны серифный шрифт и светлая палитра).
+
+## Модули «онлайн-администратора» (задание PROMPT-features.md, по этапам)
+**Этап 1 — акции со сроком (2026-10-06, готов в коде, ждёт выкладки Кирилла):**
+`promos` в studio.ts (необязательное, по умолчанию []): id, title, description, serviceIds, price?, oldPrice?, endsOn, photo?, active.
+Логика срока и подписей — `core/promos.ts` (срок по часовому поясу студии: акция живёт весь день endsOn). Главная — `PromoSection`,
+страница `/s/<студия>/promo/<id>`, `/zapis?service=…&promo=<id>` (запись помнит акцию в `bookings.promo_id`, сервер сохраняет метку
+только для действующей акции этой услуги). Кабинет: вкладка «Акции», метка в записи, «Записи по акциям» на вкладке записей.
+Помощник клиента: инструмент `list_promos`. В облаке `serviceIds` — uuid услуг (studio:publish переводит ключи в uuid).
+Грабли: `studioEditableSchema.partial()` подставляет `promos: []` и стёр бы акции — для сохранений из кабинета `studioPatchSchema`.
+Акции в файлы студий не добавлены (решение Кирилла): e2e создаёт их через кабинет. Фото акции — только из studio.ts, загрузки в кабинете нет.
+Ждёт Кирилла: `npx.cmd supabase db push`; `npx.cmd supabase functions deploy book`; `npx.cmd pnpm@9 vault:deploy` (сейф пересылает promoId);
+затем для уже опубликованных студий акции задаются в кабинете (повторный studio:publish не нужен). Vitest 91, Playwright 16 (+облачный пропущен).

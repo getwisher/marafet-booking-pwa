@@ -69,6 +69,7 @@ export interface BookingRow {
   customer_phone: string | null;
   contact_ref: string | null;
   phone_hash: string | null;
+  promo_id: string | null;
   car: string;
   comment: string;
   source: "online" | "manual";
@@ -94,6 +95,8 @@ const byKeyThenSort = <T extends { sort: number }>(a: T, b: T) => a.sort - b.sor
 export function studioFromRows(studio: StudioRow, services: ServiceRow[], boxes: BoxRow[], gallery: GalleryRow[]): StudioConfig {
   return {
     ...studio.settings,
+    // у студий, опубликованных до появления акций, поля нет
+    promos: studio.settings.promos ?? [],
     slug: studio.slug,
     status: studio.status,
     timezone: studio.timezone,
@@ -132,6 +135,7 @@ export function bookingPublicFromRow(r: BookingRow, studioSlug: string, cancelUn
     car: r.car,
     priceText: r.price_text,
     contactRef: r.contact_ref ?? undefined,
+    promoId: r.promo_id ?? undefined,
     token: r.access_token,
     canCancel: canClientCancel(r.status, new Date(r.starts_at), now, cancelUntilHours),
   };
@@ -164,6 +168,7 @@ export function bookingFullFromRow(r: BookingRow, studioSlug: string, payments: 
     car: r.car,
     priceText: r.price_text,
     contactRef: r.contact_ref ?? undefined,
+    promoId: r.promo_id ?? undefined,
     boxId: r.box_id,
     phone: r.customer_phone ?? "",
     comment: r.comment,

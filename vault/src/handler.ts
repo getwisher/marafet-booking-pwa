@@ -210,6 +210,7 @@ async function book(body: Record<string, unknown>, h: Record<string, string>, de
       car: scrubPersonal(input.car),
       contactRef: id,
       phoneHash: await hmac(deps.env.VAULT_HMAC_KEY, input.phone),
+      promoId: input.promoId,
     }),
   });
   const data = (await res.json().catch(() => ({}))) as { booking?: { id: string; start: string; contactRef?: string } };

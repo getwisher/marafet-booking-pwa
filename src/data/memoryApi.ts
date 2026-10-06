@@ -12,9 +12,10 @@ import {
   type Payment,
   paymentSchema,
 } from "@core/booking.ts";
+import { resolvePromoId } from "@core/promos.ts";
 import { BLOCKING_STATUSES } from "@core/rows.ts";
 import { checkSlot, computeFinish, findNearestSlots, getDaySlots, upcomingDates, type BusyRange, type SlotRules } from "@core/slots.ts";
-import { brandContrastIssues, studioEditableSchema, type StudioConfig } from "@core/studioSchema.ts";
+import { brandContrastIssues, studioPatchSchema, type StudioConfig } from "@core/studioSchema.ts";
 import { blobToDataUrl, downscaleImage } from "../lib/image.ts";
 import { ApiError, type DataApi, type NewBooking, type OwnerSession } from "./api.ts";
 import { loadTenant, tenantSlugs } from "./tenants.ts";
@@ -84,6 +85,7 @@ function toPublic(b: StoredBooking, s: StudioConfig): BookingPublic {
     customerName: b.customerName,
     car: b.car,
     priceText: b.priceText,
+    promoId: b.promoId,
     token: b.token,
     canCancel: canClientCancel(b.status, new Date(b.start), new Date(), s.booking.cancelUntilHours),
   };
@@ -129,6 +131,7 @@ function insertBooking(slug: string, input: NewBooking & { boxId?: string }, sou
     customerName: input.name.trim(),
     car: input.car.trim(),
     priceText: formatPrice(service.price),
+    promoId: resolvePromoId(s, input.promoId, service.id, new Date()) ?? undefined,
     boxId,
     phone: input.phone,
     comment: input.comment ?? "",
@@ -337,7 +340,7 @@ export const memoryApi: DataApi = {
 
   async updateStudio(slug, patch) {
     requireOwner(slug);
-    const merged = studioEditableSchema.partial().parse(patch);
+    const merged = studioPatchSchema.parse(patch);
     if (merged.brand) {
       const issues = brandContrastIssues(merged.brand);
       if (issues.length) throw new ApiError("contrast", issues.join("\n"));

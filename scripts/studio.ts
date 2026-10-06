@@ -16,6 +16,7 @@ import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
+import { promoIssues } from "../supabase/functions/_shared/core/promos.ts";
 import { brandContrastIssues, HERO_SMALL_W, HERO_W, studioSchema, type StudioConfig } from "../supabase/functions/_shared/core/studioSchema.ts";
 import { settingsFromConfig } from "../supabase/functions/_shared/core/rows.ts";
 import { isOwnerLogin, ownerLoginToEmail } from "../supabase/functions/_shared/core/ownerLogin.ts";
@@ -47,7 +48,7 @@ async function loadConfig(slug: string): Promise<{ raw: unknown; config: StudioC
 }
 
 function localFiles(c: StudioConfig): string[] {
-  const list = [c.brand.logo, c.brand.heroPhoto, c.pwa.icon, ...(c.brand.logoWide ? [c.brand.logoWide] : []), ...c.gallery.map((g) => g.photo)];
+  const list = [c.brand.logo, c.brand.heroPhoto, c.pwa.icon, ...(c.brand.logoWide ? [c.brand.logoWide] : []), ...c.gallery.map((g) => g.photo), ...c.promos.flatMap((p) => (p.photo ? [p.photo] : []))];
   return [...new Set(list.filter((p) => !/^https?:/.test(p)))];
 }
 
@@ -75,6 +76,10 @@ async function check(slug: string): Promise<StudioConfig> {
   ok(`боксов ${c.boxes.filter((b) => b.active).length}, рабочих дней в неделе ${days}`);
   const ids = c.services.map((s) => s.id);
   if (new Set(ids).size !== ids.length) fail("повторяются id услуг");
+  const promoProblems = promoIssues(c);
+  promoProblems.forEach((i) => console.error(`  ✗ ${i}`));
+  if (promoProblems.length) process.exit(1);
+  if (c.promos.length) ok(`акций ${c.promos.length}`);
   c.services.filter((s) => s.price.amount === 0).forEach((s) => warn(`«${s.name}»: цена 0 ₽`));
   if (c.legal) ok(`реквизиты для политики: ${c.legal.operator}`);
   else if (c.status === "ready") fail("status: ready требует legal (оператор, ИНН, почта) — без них нет политики конфиденциальности");
@@ -158,7 +163,7 @@ async function publish(slug: string) {
   };
   const webp = (p: string, width: number) =>
     sharp(join(TENANTS, slug, p)).rotate().resize({ width, height: width, fit: "inside", withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
-  const photos = new Set([c.brand.heroPhoto, ...c.gallery.map((g) => g.photo)]);
+  const photos = new Set([c.brand.heroPhoto, ...c.gallery.map((g) => g.photo), ...c.promos.flatMap((p) => (p.photo ? [p.photo] : []))]);
   const urls = new Map<string, string>();
   let before = 0;
   let after = 0;
@@ -193,6 +198,7 @@ async function publish(slug: string) {
       logoWide: c.brand.logoWide && u(c.brand.logoWide),
     },
     pwa: { ...c.pwa, icon: u(c.pwa.icon) },
+    promos: c.promos.map((p) => ({ ...p, photo: p.photo && u(p.photo) })),
   };
 
   await retry("services", async () =>
@@ -229,6 +235,10 @@ async function publish(slug: string) {
       "gallery",
     ),
   );
+  // в базе услуги называются по uuid, в файле студии — по ключу: акции ссылаются на услуги по uuid
+  const serviceRows = await retry("service ids", async () => must(await db.from("services").select("id, key").eq("studio_id", studioId), "services"));
+  const keyToId = new Map((serviceRows as { id: string; key: string }[]).map((r) => [r.key, r.id]));
+  withUrls.promos = withUrls.promos.map((p) => ({ ...p, serviceIds: p.serviceIds.map((x) => keyToId.get(x) ?? x) }));
   await retry("settings", async () =>
     must(await db.from("studios").update({ status: c.status, published: true, timezone: c.timezone, settings: settingsFromConfig(withUrls) }).eq("id", studioId), "studios"),
   );
