@@ -925,3 +925,236 @@
 [data-style="editorial"] .promo-savebar .btn {
   padding: 0 12px;
 }
+
+/* =====================================================================
+ * Слой «премиум» (2026-10-06): масштабная типографика, нумерация разделов, асимметрия, живой прайс.
+ * Шрифты без оси оптического размера (у Playfair и Manrope только wght), поэтому «оптику» задаём вручную:
+ * крупный серифный текст — легче (440) и плотнее (−0,035em), мелкий — плотнее по весу (500) и свободнее.
+ * У Playfair ровные цифры есть (lnum), табличных нет — цены выровнены по правому краю; tnum — у Manrope.
+ * ===================================================================== */
+
+[data-style="editorial"] main {
+  counter-reset: ed-sec ed-grp;
+}
+@media (min-width: 1200px) {
+  [data-style="editorial"] {
+    --ed-s6: 144px;
+  }
+}
+[data-style="editorial"] h2 {
+  font-weight: 460;
+  letter-spacing: -0.025em;
+}
+[data-style="editorial"] :is(.ed-lead, .ed-sub, .ed-about-text p, .ed-note p) {
+  text-wrap: pretty;
+}
+
+/* ---------- обложка: название студии на всю ширину ---------- */
+
+[data-style="editorial"] .ed-hero {
+  container-type: inline-size;
+  grid-template-areas: "eyebrow" "title" "text" "photo" "meta";
+}
+[data-style="editorial"] .ed-hero-eyebrow {
+  grid-area: eyebrow;
+}
+[data-style="editorial"] .ed-hero h1 {
+  grid-area: title;
+  --fit-min: 56px;
+  --fit-max: 232px;
+  margin: 0 0 var(--ed-s1) -0.03em;
+  font-weight: 440;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+}
+[data-style="editorial"] .ed-hero-text {
+  align-self: start;
+  align-content: start;
+}
+@media (min-width: 900px) {
+  [data-style="editorial"] .ed-hero {
+    grid-template-columns: 5fr 6fr;
+    grid-template-areas: "eyebrow eyebrow" "title title" "text photo" "meta photo";
+    grid-template-rows: auto auto 1fr auto;
+    row-gap: var(--ed-s3);
+    min-height: 0;
+  }
+  [data-style="editorial"] .ed-hero-photo img {
+    max-height: 72svh;
+  }
+  [data-style="editorial"] .ed-lead {
+    font-size: 19px;
+  }
+}
+
+/* ---------- нумерация разделов: 01 — Прайс, 02 — Студия… ---------- */
+
+[data-style="editorial"] .ed-section .ed-eyebrow::before,
+[data-style="editorial"] .price-group h3::before {
+  counter-increment: ed-sec;
+  content: counter(ed-sec, decimal-leading-zero) "\2002—\2002";
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+[data-style="editorial"] .price-group h3::before {
+  counter-increment: ed-grp;
+  content: counter(ed-grp, decimal-leading-zero) "\2002—\2002";
+}
+
+/* ---------- прайс на главной: заголовок слева (липкий), список справа ---------- */
+
+@media (min-width: 1000px) {
+  [data-style="editorial"] .ed-split {
+    display: grid;
+    grid-template-columns: minmax(240px, 3fr) 9fr;
+    gap: var(--ed-s5);
+    align-items: start;
+  }
+  [data-style="editorial"] .ed-split .ed-head {
+    position: sticky;
+    top: 104px;
+    margin-bottom: 0;
+  }
+}
+[data-style="editorial"] .ed-row,
+[data-style="editorial"] .price-row {
+  position: relative;
+  isolation: isolate;
+  transition: border-color var(--ed-dur) var(--ease);
+}
+/* подсветка строки шире текста, линии остаются по ширине колонки */
+[data-style="editorial"] .ed-row::before,
+[data-style="editorial"] .price-row::before {
+  content: "";
+  position: absolute;
+  inset: -1px calc(-1 * var(--ed-s2));
+  z-index: -1;
+  border-radius: var(--ed-r-img);
+  background: var(--surface);
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity var(--ed-dur) var(--ease);
+}
+[data-style="editorial"] .ed-row:is(:hover, :active, :focus-visible)::before,
+[data-style="editorial"] .price-row:is(:hover, :active, :focus-within)::before {
+  opacity: 1;
+}
+[data-style="editorial"] .ed-row:is(:hover, :active, :focus-visible),
+[data-style="editorial"] .ed-row:is(:hover, :active, :focus-visible) + .ed-row {
+  border-top-color: transparent;
+}
+[data-style="editorial"] .ed-row-num {
+  font: 600 12px/1.6 var(--font-body);
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+/* цены — ровные серифные цифры, по правому краю */
+[data-style="editorial"] :is(.ed-row-price, .price-row .price):not(.price--ask) {
+  font: 500 clamp(20px, 2.2vw, 26px) / 1.1 var(--font-heading);
+  letter-spacing: -0.01em;
+  font-feature-settings: "lnum", "tnum", "kern";
+  text-align: right;
+}
+
+/* ---------- страница «Услуги»: группы разделены воздухом, на компьютере — рубрика слева ---------- */
+
+[data-style="editorial"] .price-group + .price-group {
+  margin-top: var(--ed-s5);
+}
+[data-style="editorial"] .price-group h3 {
+  margin-bottom: var(--ed-s2);
+  text-transform: uppercase;
+}
+@media (min-width: 1000px) {
+  [data-style="editorial"] .price-group {
+    display: grid;
+    grid-template-columns: 3fr 9fr;
+    column-gap: var(--ed-s5);
+  }
+  [data-style="editorial"] .price-group > h3 {
+    grid-row: 1 / span 40;
+    align-self: start;
+    position: sticky;
+    top: 104px;
+  }
+  [data-style="editorial"] .price-group > .price-row {
+    grid-column: 2;
+  }
+  [data-style="editorial"] .price-group + .price-group {
+    margin-top: calc(var(--ed-s5) + var(--ed-s3));
+  }
+}
+
+/* ---------- о студии и галерея: фото на разной высоте ---------- */
+
+@media (min-width: 900px) {
+  [data-style="editorial"] .ed-about {
+    align-items: end;
+  }
+  [data-style="editorial"] .ed-about-text {
+    padding-bottom: var(--ed-s5);
+  }
+}
+@media (min-width: 800px) {
+  [data-style="editorial"] .ed-gallery {
+    align-items: start;
+  }
+  [data-style="editorial"] .ed-gallery figure:nth-child(n) {
+    margin-top: 0;
+  }
+  [data-style="editorial"] .ed-gallery figure:nth-child(3n + 2) {
+    margin-top: var(--ed-s5);
+  }
+  [data-style="editorial"] .ed-gallery figure:nth-child(3n) {
+    margin-top: var(--ed-s3);
+  }
+  [data-style="editorial"] .ed-gallery figure:nth-child(3n + 2) img {
+    aspect-ratio: 3 / 4;
+  }
+  [data-style="editorial"] .ed-gallery figure:nth-child(3n) img {
+    aspect-ratio: 1;
+  }
+}
+
+/* ---------- подвал: имя студии крупным серифом ---------- */
+
+[data-style="editorial"] .wordmark span {
+  --fit-max: 280px;
+  padding-bottom: 0.06em;
+  font-weight: 440;
+  letter-spacing: -0.04em;
+  line-height: 0.86;
+  color: var(--text);
+}
+
+/* ---------- каркас главной до загрузки данных ---------- */
+
+[data-style="editorial"] .sk-hero-in {
+  display: grid;
+  gap: var(--ed-s3);
+  padding-block: var(--ed-s3) var(--ed-s5);
+}
+[data-style="editorial"] .sk-photo {
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--ed-r-img);
+}
+@media (min-width: 900px) {
+  [data-style="editorial"] .sk-hero-in {
+    grid-template-columns: 5fr 6fr;
+    gap: var(--ed-s5);
+    padding-top: var(--ed-s4);
+  }
+  [data-style="editorial"] .sk-photo {
+    max-height: 72svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-style="editorial"] .ed-row,
+  [data-style="editorial"] .ed-row::before,
+  [data-style="editorial"] .price-row,
+  [data-style="editorial"] .price-row::before {
+    transition: none;
+  }
+}

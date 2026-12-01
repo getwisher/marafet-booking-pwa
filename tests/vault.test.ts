@@ -26,7 +26,7 @@ interface Call {
 }
 
 /** Поддельный Supabase: запоминает запросы и отвечает как настоящий. */
-function fakeSupabase(opts: { bookStatus?: number; bookBody?: unknown; ownerOk?: boolean } = {}) {
+function fakeSupabase(opts: { bookStatus?: number; bookBody?: unknown; ownerOk?: boolean; plan?: "free" | "studio"; infoStatus?: number } = {}) {
   const calls: Call[] = [];
   const fakeFetch = (async (url: string, init?: RequestInit): Promise<Response> => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -36,7 +36,8 @@ function fakeSupabase(opts: { bookStatus?: number; bookBody?: unknown; ownerOk?:
     const isOwner = headers.Authorization === `Bearer ${OWNER}` && opts.ownerOk !== false;
     if (url.endsWith("/functions/v1/book")) return ok(opts.bookBody ?? { booking: { ...BOOKING, contactRef: body.contactRef } }, opts.bookStatus ?? 201);
     if (url.endsWith("/auth/v1/user")) return isOwner ? ok({ id: "user-1" }) : ok({ msg: "bad jwt" }, 401);
-    if (url.includes("/rest/v1/studios?slug=eq.marafet45") && url.includes("select=timezone")) return ok([{ timezone: "Asia/Yekaterinburg" }]);
+    if (url.includes("/rest/v1/studios?slug=eq.marafet45") && url.includes("select=timezone"))
+      return opts.infoStatus ? ok({ message: "column studios.plan does not exist" }, opts.infoStatus) : ok([{ timezone: "Asia/Yekaterinburg", plan: opts.plan ?? "studio" }]);
     if (url.includes("/rest/v1/studios?slug=eq.marafet45")) return ok(isOwner || headers.Authorization === "Bearer anon" ? [{ id: STUDIO_ID }] : []);
     if (url.includes("/rest/v1/studio_members")) return ok(isOwner ? [{ user_id: "user-1" }] : []);
     if (url.endsWith("/rest/v1/rpc/create_booking"))
@@ -252,6 +253,33 @@ describe("«сейф»: уведомления на телефон владел�
     const r = await handle(post(body, { "x-vault-secret": "vault-secret" }), { store, env, fetch: fakeSupabase().fetch, sendPush: push.sendPush });
     expect(JSON.parse(r.body)).toEqual({ sent: 1 });
     expect(push.sent[0].payload).toMatchObject({ title: "Клиент отменил запись", body: "Химчистка салона · пн, 5 октября, 10:00–15:00" });
+  });
+
+  it("бесплатный тариф: подписка отклоняется, уведомления о записях не уходят", async () => {
+    const store = new MemoryStore();
+    const free = fakeSupabase({ plan: "free" }).fetch;
+    const subscribe = await handle(post({ action: "pushSubscribe", studioSlug: "marafet45", subscription: sub(1) }, { "X-Owner-Token": OWNER }), { store, env, fetch: free });
+    expect(subscribe.statusCode).toBe(403);
+    expect(JSON.parse(subscribe.body).error).toBe("plan_feature");
+    expect(await store.pushList("marafet45")).toHaveLength(0);
+
+    // подписка осталась с тех времён, когда тариф был «Студия»
+    await store.pushAdd({ endpoint: sub(1).endpoint, studioSlug: "marafet45", json: JSON.stringify(sub(1)), createdAt: NOW });
+    const push = pushLog();
+    expect((await handle(post(bookBody), { store, env, fetch: free, sendPush: push.sendPush, now: () => NOW })).statusCode).toBe(201);
+    expect(push.sent).toHaveLength(0);
+    const unsubscribe = await handle(post({ action: "pushUnsubscribe", studioSlug: "marafet45", endpoint: sub(1).endpoint }, { "X-Owner-Token": OWNER }), { store, env, fetch: free });
+    expect(unsubscribe.statusCode).toBe(200);
+  });
+
+  it("тариф не прочитался (нет колонки, сбой Supabase) — уведомления не блокируются", async () => {
+    const store = new MemoryStore();
+    await store.pushAdd({ endpoint: sub(1).endpoint, studioSlug: "marafet45", json: JSON.stringify(sub(1)), createdAt: NOW });
+    const push = pushLog();
+    await handle(post(bookBody), { store, env, fetch: fakeSupabase({ infoStatus: 400 }).fetch, sendPush: push.sendPush, now: () => NOW });
+    expect(push.sent).toHaveLength(1);
+    // пояс не прочитался — московский по умолчанию
+    expect(push.sent[0].payload.body).toBe("Полоса на лобовое · пн, 5 октября, 08:00–09:00");
   });
 
   it("время — в поясе студии; работа на два дня — с датой окончания", () => {

@@ -15,10 +15,17 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
+// Слабое устройство или «меньше прозрачности» — стекло без размытия (backdrop-filter), см. app.css :root[data-lite]
+const nav = navigator as Navigator & { deviceMemory?: number };
+if ((nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2 || matchMedia("(prefers-reduced-transparency: reduce)").matches) {
+  document.documentElement.dataset.lite = "";
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      {/* синхронное обновление адреса — нужно плавным переходам (src/lib/viewTransition.ts) */}
+      <BrowserRouter useTransitions={false}>
         <App />
       </BrowserRouter>
     </QueryClientProvider>

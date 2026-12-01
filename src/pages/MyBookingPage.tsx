@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarPlus, CheckCircle, Star } from "@phosphor-icons/react";
 import { STATUS_LABEL, type BookingPublic } from "@core/booking.ts";
+import { hasFeature } from "@core/plan.ts";
 import { localDate } from "@core/slots.ts";
 import { api } from "../data/index.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
@@ -53,7 +54,11 @@ export function MyBookingPage() {
           </Link>
         </div>
       )}
-      {loaded.some((x) => x.q.isLoading) && <div className="skeleton" style={{ height: 180 }} />}
+      {loaded
+        .filter((x) => x.q.isLoading)
+        .map(({ ref }) => (
+          <BookingSkeleton key={ref.id} />
+        ))}
       {upcoming.map(({ ref, q }) => (
         <BookingCard key={ref.id} booking={q.data!} highlight={ref.id === highlight} offerReminder={isNew && ref.id === highlight} />
       ))}
@@ -79,6 +84,25 @@ export function MyBookingPage() {
         <p className="muted">Вопросы по записи — по телефону или в VK.</p>
         <ContactButtons studio={studio} route />
       </div>
+    </div>
+  );
+}
+
+/** Каркас карточки записи той же высоты, что настоящая (заголовок, 4 строки, напоминание, кнопка) */
+function BookingSkeleton() {
+  return (
+    <div className="card sk-card" aria-hidden>
+      <span className="skeleton sk-text sk-h" />
+      <div className="summary">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="summary-row">
+            <span className="skeleton sk-text" style={{ width: 96 }} />
+            <span className="skeleton sk-text" style={{ width: 150 }} />
+          </div>
+        ))}
+      </div>
+      <span className="skeleton sk-note" />
+      <span className="skeleton sk-btn" />
     </div>
   );
 }
@@ -166,7 +190,7 @@ function BookingCard({ booking, highlight, offerReminder }: { booking: BookingPu
         </div>
       )}
 
-      {booking.status === "booked" && (
+      {booking.status === "booked" && hasFeature(studio.plan, "reminders") && (
         <div className="card card-raised" style={{ display: "grid", gap: 10, padding: 16 }}>
           <strong style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <Bell size={20} aria-hidden /> {offerReminder ? "Напомнить за сутки?" : "Напоминание за сутки"}

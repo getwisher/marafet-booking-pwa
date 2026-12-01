@@ -12,6 +12,7 @@ import {
   type Payment,
   paymentSchema,
 } from "@core/booking.ts";
+import { countsTowardLimit, limitMessage, limitReached, monthStart } from "@core/plan.ts";
 import { resolvePromoId } from "@core/promos.ts";
 import { BLOCKING_STATUSES } from "@core/rows.ts";
 import { checkSlot, computeFinish, findNearestSlots, getDaySlots, upcomingDates, type BusyRange, type SlotRules } from "@core/slots.ts";
@@ -113,6 +114,12 @@ function insertBooking(slug: string, input: NewBooking & { boxId?: string }, sou
   const store = read(slug);
   const existing = store.bookings.find((b) => b.idempotencyKey === input.idempotencyKey);
   if (existing) return existing;
+  if (source === "online") {
+    const from = monthStart(new Date(), s.timezone);
+    if (limitReached(s.plan, store.bookings.filter((b) => countsTowardLimit(b, from)).length)) {
+      throw new ApiError("plan_limit", limitMessage(s.contacts.phoneDisplay));
+    }
+  }
   const service = s.services.find((x) => x.id === input.serviceId && x.active && (x.bookable || source === "manual"));
   if (!service) throw new ApiError("service_not_found", "Услуга не найдена");
   const start = new Date(input.start);

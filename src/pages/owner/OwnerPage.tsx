@@ -12,6 +12,7 @@ import { ManualBookingTab } from "./ManualBookingTab.tsx";
 import { PromosTab } from "./PromosTab.tsx";
 import { ShareTab } from "./ShareTab.tsx";
 import { ServicesTab } from "./ServicesTab.tsx";
+import { PlanCard } from "./PlanCard.tsx";
 import { PushCard } from "./PushCard.tsx";
 import { StudioTab } from "./StudioTab.tsx";
 
@@ -53,6 +54,7 @@ export function OwnerPage() {
           Выйти ({session.data.login})
         </button>
       </div>
+      <PlanCard />
       <PushCard />
       <OwnerTabs tab={tab} onChange={setTab} />
       <div role="tabpanel" style={{ paddingBottom: 40 }}>

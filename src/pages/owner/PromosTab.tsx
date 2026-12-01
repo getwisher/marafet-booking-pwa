@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CaretDown, Check, PencilSimple, Trash } from "@phosphor-icons/react";
+import { hasFeature } from "@core/plan.ts";
 import { isPromoActive, promoLeftText, promoUntilText } from "@core/promos.ts";
 import { promoSchema, type Promo } from "@core/studioSchema.ts";
 import { localDate, nextDate } from "@core/slots.ts";
@@ -7,6 +8,7 @@ import { useOwnerMutation } from "../../data/hooks.ts";
 import { api } from "../../data/index.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
 import { Field } from "../../components/ui.tsx";
+import { StudioOnly } from "./StudioOnly.tsx";
 
 interface Draft {
   id: string;
@@ -35,6 +37,11 @@ const toDraft = (p: Promo): Draft => ({
 const digits = (v: string) => v.replace(/\D/g, "");
 
 export function PromosTab() {
+  const { studio } = useStudioCtx();
+  return hasFeature(studio.plan, "promos") ? <PromosEditor /> : <StudioOnly feature="promos" />;
+}
+
+function PromosEditor() {
   const { studio } = useStudioCtx();
   const tz = studio.timezone;
   const [items, setItems] = useState<Draft[]>(studio.promos.map(toDraft));

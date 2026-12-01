@@ -1,13 +1,20 @@
 import { useEffect, useState } from "react";
 import { BellRinging, BellSlash } from "@phosphor-icons/react";
+import { hasFeature } from "@core/plan.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
 import { api } from "../../data/index.ts";
 import { currentSubscription, pushSupport, subscribePush } from "../../lib/push.ts";
+import { StudioOnly } from "./StudioOnly.tsx";
 
 type State = "loading" | "off" | "on" | "denied" | "ios-install" | "unsupported";
 
-/** «Уведомления на этот телефон»: новые записи и отмены приходят как push, даже когда приложение закрыто. */
+/** «Уведомления на этот телефон»: новые записи и отмены приходят как push, даже когда приложение закрыто. Только в «Студии». */
 export function PushCard() {
+  const { studio } = useStudioCtx();
+  return hasFeature(studio.plan, "push") ? <PushSettings /> : <StudioOnly feature="push" />;
+}
+
+function PushSettings() {
   const { studio } = useStudioCtx();
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);

@@ -6,6 +6,7 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { ru } from "date-fns/locale";
 import { formatRub } from "./booking.ts";
+import { hasFeature } from "./plan.ts";
 import { localDate } from "./slots.ts";
 import type { Promo, StudioConfig } from "./studioSchema.ts";
 
@@ -23,7 +24,9 @@ export function isPromoActive(promo: Pick<Promo, "endsOn" | "active">, now: Date
   return promo.active && promoDaysLeft(promo, now, timezone) >= 0;
 }
 
-export function activePromos(studio: Pick<StudioConfig, "promos" | "timezone">, now: Date): Promo[] {
+/** Акции, которые видит клиент. На бесплатном тарифе их нет: акции — функция «Студии». */
+export function activePromos(studio: Pick<StudioConfig, "promos" | "timezone" | "plan">, now: Date): Promo[] {
+  if (!hasFeature(studio.plan, "promos")) return [];
   return studio.promos.filter((p) => isPromoActive(p, now, studio.timezone)).sort((a, b) => a.endsOn.localeCompare(b.endsOn));
 }
 
@@ -59,14 +62,14 @@ export function promoPriceText(promo: Pick<Promo, "price" | "oldPrice">): string
  * Иначе null — запись создаётся без метки, клиент об этом не узнаёт и запись не отклоняется.
  */
 export function resolvePromoId(
-  studio: Pick<StudioConfig, "promos" | "timezone">,
+  studio: Pick<StudioConfig, "promos" | "timezone" | "plan">,
   promoId: string | undefined,
   serviceId: string,
   now: Date,
 ): string | null {
   if (!promoId) return null;
-  const promo = studio.promos.find((p) => p.id === promoId);
-  return promo && isPromoActive(promo, now, studio.timezone) && promo.serviceIds.includes(serviceId) ? promo.id : null;
+  const promo = activePromos(studio, now).find((p) => p.id === promoId);
+  return promo && promo.serviceIds.includes(serviceId) ? promo.id : null;
 }
 
 /** Ошибки согласованности акций с остальными настройками студии (для studio:check и тестов) */

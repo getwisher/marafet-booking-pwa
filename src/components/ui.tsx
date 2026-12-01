@@ -84,6 +84,11 @@ export function Field({
   );
 }
 
+/** n одинаковых заглушек-скелетонов (размеры — в app.css: .sk-day, .sk-slot, …) */
+export function Skeletons({ n, className }: { n: number; className: string }) {
+  return Array.from({ length: n }, (_, i) => <span key={i} className={`skeleton ${className}`} />);
+}
+
 export function StatusPill({ status, label }: { status: string; label: string }) {
   return <span className={`status-pill status-${status}`}>{label}</span>;
 }

@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CaretLeft, CaretRight, ChatCircleText, Check, Tag, WarningCircle } from "@phosphor-icons/react";
 import { formatRub, STATUS_LABEL, type BookingFull, type BookingStatus } from "@core/booking.ts";
+import { hasFeature } from "@core/plan.ts";
 import { promoStats } from "@core/promos.ts";
 import { localDate, nextDate, weekdayOf, zonedInstant } from "@core/slots.ts";
 import { WEEKDAYS } from "@core/studioSchema.ts";
 import { useOwnerMutation, useSlots } from "../../data/hooks.ts";
 import { api } from "../../data/index.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
-import { Field, StatusPill } from "../../components/ui.tsx";
+import { Field, Skeletons, StatusPill } from "../../components/ui.tsx";
 import { copyText } from "../../lib/clipboard.ts";
 import { fmtDayTitle, fmtTime, plural } from "../../lib/format.ts";
 import { reviewRequestText, reviewTargets } from "../../lib/review.ts";
@@ -105,7 +106,11 @@ export function BookingsTab() {
         </section>
       )}
 
-      {bookings.isLoading && <div className="skeleton" style={{ height: 160 }} />}
+      {bookings.isLoading && (
+        <div aria-hidden>
+          <Skeletons n={3} className="booking-item sk-item" />
+        </div>
+      )}
       {bookings.data && active.length === 0 && <p className="muted">Записей нет.</p>}
       {active.map((b) => (
         <BookingItem key={b.id} booking={b} showDate={period === "week" || localDate(new Date(b.start), tz) !== from} />
@@ -193,7 +198,7 @@ function BookingItem({ booking: b, showDate }: { booking: BookingFull; showDate:
             Готово
           </button>
         )}
-        {b.status === "done" && (
+        {b.status === "done" && hasFeature(studio.plan, "reviews") && (
           <button className="btn btn-secondary btn-sm" onClick={askReview} data-testid="ask-review">
             <ChatCircleText size={18} aria-hidden /> Попросить отзыв
           </button>

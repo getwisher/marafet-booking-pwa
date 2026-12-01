@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Clock } from "@phosphor-icons/react";
 import { formatDuration, formatPrice } from "@core/booking.ts";
-import { isPromoActive, promoDaysLeft, promoLeftText, promoUntilText } from "@core/promos.ts";
+import { activePromos, promoDaysLeft, promoLeftText, promoUntilText } from "@core/promos.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { PromoPriceLine, PromoSaving } from "../components/PromoSection.tsx";
 import { ContactButtons } from "../components/ui.tsx";
@@ -10,16 +10,17 @@ import { ContactButtons } from "../components/ui.tsx";
 export function PromoPage() {
   const { id } = useParams();
   const { studio, base } = useStudioCtx();
-  const promo = studio.promos.find((p) => p.id === id);
   const now = new Date();
+  const promo = activePromos(studio, now).find((p) => p.id === id);
+  const ended = !promo && studio.plan === "studio" && studio.promos.some((p) => p.id === id);
 
-  if (!promo || !promo.active || !isPromoActive(promo, now, studio.timezone)) {
+  if (!promo) {
     return (
       <div className="container promo-page">
         <Link to={base} className="btn btn-ghost promo-back">
           <ArrowLeft size={18} aria-hidden /> На главную
         </Link>
-        <h1 className="promo-page-title">{promo ? "Акция закончилась" : "Акция не найдена"}</h1>
+        <h1 className="promo-page-title">{ended ? "Акция закончилась" : "Акция не найдена"}</h1>
         <p className="muted">Но записаться на обычных условиях можно в любой момент.</p>
         <div className="btn-row">
           <Link to={`${base}/zapis`} className="btn btn-primary">

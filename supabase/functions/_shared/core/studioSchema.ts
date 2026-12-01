@@ -134,6 +134,8 @@ export const studioSchema = z.object({
   slug,
   /** sample — образец: данные графика/боксов типовые, до проверки студией. ready — проверено. */
   status: z.enum(["sample", "ready"]),
+  /** тариф: free — до 30 онлайн-записей в месяц и подпись «Запись через Бокс»; studio — без ограничений. Меняет только studio:publish */
+  plan: z.enum(["free", "studio"]).default("free"),
   sampleNote: z.string().max(300).optional(),
   /** вид бизнеса: от него зависят слова в приложении (автомобиль и бокс — только в детейлинге) */
   niche: z.enum(["detailing", "beauty"]).default("detailing"),

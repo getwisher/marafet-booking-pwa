@@ -9,9 +9,10 @@ import { localDate } from "@core/slots.ts";
 import { useDays, usePrefetchDays, useSlots } from "../data/hooks.ts";
 import { api, ApiError } from "../data/index.ts";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
-import { ContactButtons, Field } from "../components/ui.tsx";
+import { ContactButtons, Field, Skeletons } from "../components/ui.tsx";
 import { dayParts, fmtDateLong, fmtDayTitle, fmtTime } from "../lib/format.ts";
 import { rememberBooking } from "../lib/myBookings.ts";
+import { viewTransition } from "../lib/viewTransition.ts";
 
 type Step = 0 | 1 | 2;
 
@@ -65,11 +66,14 @@ export function BookPage() {
   const chosenSlot = useMemo(() => slots.data?.find((s) => s.start === start), [slots.data, start]);
 
   function pickService(id: string) {
-    setParams(promo ? { service: id, promo: promo.id } : { service: id }, { replace: true });
-    setDate(undefined);
-    setStart(undefined);
-    setStep(1);
+    viewTransition(() => {
+      setParams(promo ? { service: id, promo: promo.id } : { service: id }, { replace: true });
+      setDate(undefined);
+      setStart(undefined);
+      setStep(1);
+    });
   }
+  const goStep = (s: Step) => viewTransition(() => setStep(s));
 
   function validate(): boolean {
     const r = customerSchema.safeParse(form);
@@ -100,7 +104,7 @@ export function BookPage() {
       rememberBooking(studio.slug, { id: booking.id, token: booking.token, start: booking.start });
       await Promise.all([qc.invalidateQueries({ queryKey: ["slots", studio.slug] }), qc.invalidateQueries({ queryKey: ["days", studio.slug] })]);
       await qc.invalidateQueries({ queryKey: ["days", studio.slug] });
-      navigate(`${base}/moya-zapis?id=${booking.id}&new=1`);
+      viewTransition(() => navigate(`${base}/moya-zapis?id=${booking.id}&new=1`));
     } catch (e) {
       if (e instanceof ApiError && e.code === "slot_taken") {
         setSubmitError("Это время только что заняли. Выберите другое — список обновлён.");
@@ -187,13 +191,26 @@ export function BookPage() {
 
       {step === 1 && service && (
         <section aria-labelledby="st-time">
-          <button className="btn btn-ghost" onClick={() => setStep(0)} style={{ marginLeft: -12 }}>
+          <button className="btn btn-ghost" onClick={() => goStep(0)} style={{ marginLeft: -12 }}>
             <ArrowLeft size={18} aria-hidden /> {service.name} · {formatPrice(service.price)}
           </button>
           <h2 id="st-time" style={{ fontSize: 24, margin: "12px 0 16px" }}>
             2. Дата и время
           </h2>
-          {days.isLoading && <div className="skeleton" style={{ height: 84 }} />}
+          {/* каркас на месте дат, заголовка дня и окон: ничего не прыгает, когда придут данные */}
+          {days.isLoading && (
+            <div aria-hidden>
+              <div className="date-strip">
+                <Skeletons n={8} className="sk-day" />
+              </div>
+              <p style={{ margin: "12px 0" }}>
+                <span className="skeleton sk-text" style={{ width: 190 }} />
+              </p>
+              <div className="slot-grid">
+                <Skeletons n={12} className="sk-slot" />
+              </div>
+            </div>
+          )}
           {days.data && (
             <div className="date-strip" role="group" aria-label="Дата">
               {days.data.map((d) => {
@@ -223,7 +240,11 @@ export function BookPage() {
           {date && (
             <>
               <p style={{ margin: "12px 0", fontWeight: 600 }}>{fmtDayTitle(date)}</p>
-              {slots.isLoading && <div className="skeleton" style={{ height: 120 }} />}
+              {slots.isLoading && (
+                <div className="slot-grid" aria-hidden>
+                  <Skeletons n={12} className="sk-slot" />
+                </div>
+              )}
               {slots.data && slots.data.length === 0 && <p className="muted">В этот день студия не работает.</p>}
               {slots.data && slots.data.length > 0 && (
                 <>
@@ -258,7 +279,7 @@ export function BookPage() {
             </>
           )}
           <div className="sticky-actions glass">
-            <button className="btn btn-primary" disabled={!chosenSlot?.available} onClick={() => setStep(2)}>
+            <button className="btn btn-primary" disabled={!chosenSlot?.available} onClick={() => goStep(2)}>
               {chosenSlot ? `Дальше · ${chosenSlot.time}` : "Выберите время"}
             </button>
           </div>
@@ -267,7 +288,7 @@ export function BookPage() {
 
       {step === 2 && service && start && (
         <section aria-labelledby="st-data">
-          <button className="btn btn-ghost" onClick={() => setStep(1)} style={{ marginLeft: -12 }}>
+          <button className="btn btn-ghost" onClick={() => goStep(1)} style={{ marginLeft: -12 }}>
             <ArrowLeft size={18} aria-hidden /> Изменить время
           </button>
           <h2 id="st-data" style={{ fontSize: 24, margin: "12px 0 16px" }}>

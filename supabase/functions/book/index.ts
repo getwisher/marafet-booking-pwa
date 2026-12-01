@@ -7,9 +7,12 @@
  * С «сейфом» (секрет VAULT_SECRET задан): запись принимается только от «сейфа» в РФ (заголовок x-vault-secret),
  * без имени и телефона — со ссылкой contactRef и хэшем телефона. Прямая запись с контактами отклоняется,
  * чтобы персональные данные не попадали в базу за рубежом.
+ *
+ * Бесплатный тариф: не больше 30 онлайн-записей за календарный месяц студии (отменённые не считаются).
  */
 import { z } from "zod";
 import { createBookingSchema } from "../_shared/core/booking.ts";
+import { limitMessage, limitReached, monthStart } from "../_shared/core/plan.ts";
 import { resolvePromoId } from "../_shared/core/promos.ts";
 import { scrubPersonal } from "../_shared/core/privacy.ts";
 import { bookingPublicFromRow, type BookingRow } from "../_shared/core/rows.ts";
@@ -98,6 +101,20 @@ Deno.serve(
     }
     if ((lastHour.count ?? 0) >= LIMITS.bookingPerHourStudio) {
       throw new HttpError(429, "rate_limited", "Сейчас много записей подряд. Позвоните в студию.");
+    }
+
+    if (studio.config.plan === "free") {
+      const month = await db
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("studio_id", studio.id)
+        .eq("source", "online")
+        .neq("status", "cancelled")
+        .gte("created_at", monthStart(new Date(), studio.config.timezone).toISOString());
+      if (month.error) throw month.error;
+      if (limitReached("free", month.count ?? 0)) {
+        throw new HttpError(403, "plan_limit", limitMessage(studio.config.contacts.phoneDisplay));
+      }
     }
 
     const service = studio.config.services.find((s) => s.id === input.serviceId && s.active && s.bookable);

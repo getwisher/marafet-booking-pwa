@@ -11,12 +11,14 @@
  * POST { action: "pushSubscribe" | "pushUnsubscribe" | "pushTest", studioSlug, ... } + X-Owner-Token — уведомления на телефон
  * POST { action: "notify", studioSlug, event, bookingId, serviceName, start, finish } + x-vault-secret — от Supabase (отмена)
  * Уведомления: новая онлайн-запись (сразу после неё) и отмена клиентом. Без имени и телефона клиента — только услуга и время.
+ * Только для тарифа «Студия»: на бесплатном подписка отклоняется (403 plan_feature), а уведомления не отправляются.
  * Таймер (без httpMethod)                                  — «будильник»: бесплатный Supabase не засыпает
  */
 import { formatInTimeZone } from "date-fns-tz";
 import { ru } from "date-fns/locale";
 import { z } from "zod";
 import { createBookingSchema, customerSchema } from "../../supabase/functions/_shared/core/booking.ts";
+import { hasFeature, type Plan } from "../../supabase/functions/_shared/core/plan.ts";
 import { scrubPersonal } from "../../supabase/functions/_shared/core/privacy.ts";
 import type { ContactStore } from "./contacts.ts";
 
@@ -140,6 +142,7 @@ export async function handle(event: HttpEvent, deps: VaultDeps): Promise<HttpRes
       case "pushSubscribe": {
         const input = pushSubSchema.parse(body);
         await requireOwner(h, input.studioSlug, deps);
+        await requirePush(input.studioSlug, deps);
         const now = (deps.now ?? (() => new Date()))();
         await deps.store.pushAdd({ endpoint: input.subscription.endpoint, studioSlug: input.studioSlug, json: JSON.stringify(input.subscription), createdAt: now });
         return reply(200, { ok: true });
@@ -153,6 +156,7 @@ export async function handle(event: HttpEvent, deps: VaultDeps): Promise<HttpRes
       case "pushTest": {
         const input = pushEndpointSchema.parse(body);
         await requireOwner(h, input.studioSlug, deps);
+        await requirePush(input.studioSlug, deps);
         const sub = (await deps.store.pushList(input.studioSlug)).find((s) => s.endpoint === input.endpoint);
         if (!sub) throw new VaultError(404, "not_subscribed", "Этот телефон не подписан на уведомления");
         const payload = { title: "Уведомления работают", body: "Сюда будут приходить новые записи и отмены", url: `/s/${input.studioSlug}/kabinet`, tag: "test" };
@@ -299,21 +303,25 @@ async function requireOwner(h: Record<string, string>, studioSlug: string, deps:
 
 // ---------------------------------------------------------------- уведомления на телефон
 
-const tzCache = new Map<string, string>();
-
-async function studioTimezone(slug: string, deps: VaultDeps): Promise<string> {
-  const cached = tzCache.get(slug);
-  if (cached) return cached;
-  let tz = "Europe/Moscow";
+/**
+ * Пояс и тариф студии. Без кэша: тариф может смениться в любой момент, а запрос один на уведомление.
+ * Если Supabase не ответил (или колонки plan ещё нет), уведомления не блокируются — это не платная граница, а удобство.
+ */
+async function studioInfo(slug: string, deps: VaultDeps): Promise<{ timezone: string; plan: Plan }> {
+  const info: { timezone: string; plan: Plan } = { timezone: "Europe/Moscow", plan: "studio" };
   try {
-    const r = await deps.fetch(`${deps.env.SUPABASE_URL}/rest/v1/studios?slug=eq.${encodeURIComponent(slug)}&select=timezone`, { headers: supabaseHeaders(deps.env) });
-    const [row] = r.ok ? ((await r.json()) as { timezone: string }[]) : [];
-    if (row?.timezone) tz = row.timezone;
+    const r = await deps.fetch(`${deps.env.SUPABASE_URL}/rest/v1/studios?slug=eq.${encodeURIComponent(slug)}&select=timezone,plan`, { headers: supabaseHeaders(deps.env) });
+    const [row] = r.ok ? ((await r.json()) as { timezone?: string; plan?: Plan }[]) : [];
+    if (row?.timezone) info.timezone = row.timezone;
+    if (row?.plan) info.plan = row.plan;
   } catch (e) {
-    console.error("timezone", e);
+    console.error("studio info", e);
   }
-  tzCache.set(slug, tz);
-  return tz;
+  return info;
+}
+
+async function requirePush(slug: string, deps: VaultDeps) {
+  if (!hasFeature((await studioInfo(slug, deps)).plan, "push")) throw new VaultError(403, "plan_feature", "Уведомления на телефон — в тарифе «Студия»");
 }
 
 /** «пт, 2 октября, 10:00–15:00» в часовом поясе студии. */
@@ -335,7 +343,9 @@ async function notifyStudio(
   try {
     const subs = await deps.store.pushList(slug);
     if (!subs.length) return 0;
-    const when = formatSlot(b.start, b.finish, await studioTimezone(slug, deps));
+    const info = await studioInfo(slug, deps);
+    if (!hasFeature(info.plan, "push")) return 0;
+    const when = formatSlot(b.start, b.finish, info.timezone);
     const payload = {
       title: event === "new" ? "Новая запись" : "Клиент отменил запись",
       body: `${b.serviceName ? `${b.serviceName} · ` : ""}${when}`,

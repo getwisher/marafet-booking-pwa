@@ -6,7 +6,8 @@ import { bookingPost, promoPost, shareLinks, studioRoot } from "../src/lib/share
 import { zonedInstant } from "../supabase/functions/_shared/core/slots.ts";
 import { promoSchema, studioSchema } from "../supabase/functions/_shared/core/studioSchema.ts";
 
-const base = studioSchema.parse(marafet);
+// акции — функция тарифа «Студия»; бесплатный тариф проверяется в plan.test.ts
+const base = studioSchema.parse({ ...marafet, plan: "studio" });
 const promo = promoSchema.parse({ id: "autumn", title: "Осенний комплекс", description: "Мест мало.", serviceIds: ["himchistka"], price: 1250, oldPrice: 2500, endsOn: "2026-10-25" });
 const old = promoSchema.parse({ id: "old", title: "Старая", serviceIds: ["himchistka"], endsOn: "2026-10-01" });
 const studio = { ...base, promos: [promo, old] };

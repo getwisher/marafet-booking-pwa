@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "kp": "node sales/kp/build.ts",
     "studio:new": "node scripts/studio.ts new",
     "studio:check": "node scripts/studio.ts check",
     "studio:publish": "node scripts/studio.ts publish",

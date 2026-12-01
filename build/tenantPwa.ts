@@ -62,6 +62,7 @@ function escapeHtml(s: string): string {
 
 export function headFor(s: StudioConfig): string {
   const base = `/s/${s.slug}/`;
+  const c = s.brand.colors; // формат #RRGGBB проверен схемой — безопасно вставлять в <style>
   return [
     `<title>${escapeHtml(s.name)} — онлайн-запись</title>`,
     `<meta name="description" content="${escapeHtml(s.tagline)}. ${escapeHtml(s.city)}, ${escapeHtml(s.address)}.">`,
@@ -73,6 +74,9 @@ export function headFor(s: StudioConfig): string {
     `<meta name="mobile-web-app-capable" content="yes">`,
     `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`,
     `<meta name="apple-mobile-web-app-title" content="${escapeHtml(s.pwa.shortName)}">`,
+    // цвета и вид студии до загрузки скрипта: фон без вспышки и каркас-скелетон в цветах студии (StudioLayout)
+    `<meta name="studio-style" content="${s.brand.style}">`,
+    `<style>:root{--bg:${c.bg};--surface:${c.surface};--surface-raised:${c.surfaceRaised};--border:${c.border};--text:${c.text};--radius:${s.brand.radius}px;color-scheme:${s.brand.scheme}}</style>`,
     // образец собран на фото и логотипе студии до договора — поисковикам его не показываем
     ...(s.status === "sample" ? [`<meta name="robots" content="noindex, nofollow">`] : []),
   ].join("\n    ");

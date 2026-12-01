@@ -5,6 +5,7 @@ import { describeSchedule } from "@core/assistant.ts";
 import { formatDuration, formatPrice } from "@core/booking.ts";
 import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
 import { priceClass } from "../lib/price.ts";
+import { fitVars } from "../lib/brand.ts";
 import { PromoSection } from "../components/PromoSection.tsx";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
 import { ContactButtons, Reveal } from "../components/ui.tsx";
@@ -25,11 +26,13 @@ export function HomeEditorial() {
   return (
     <>
       <section className="ed-hero container" aria-label={studio.name}>
+        <p className="ed-eyebrow ed-hero-eyebrow">
+          {studio.city} · {studio.tagline}
+        </p>
+        <h1 className="fit-type" style={fitVars(studio.name, brand.fonts.heading)}>
+          {studio.name}
+        </h1>
         <div className="ed-hero-text">
-          <p className="ed-eyebrow">
-            {studio.city} · {studio.tagline}
-          </p>
-          <h1>{studio.name}</h1>
           <p className="ed-lead">{studio.description}</p>
           <div className="ed-actions">
             <Link to={`${base}/zapis`} className="ed-btn">
@@ -82,32 +85,34 @@ export function HomeEditorial() {
         </div>
       </section>
 
-      <section className="ed-section container" aria-labelledby="price-title">
+      <section className="ed-section ed-split container" aria-labelledby="price-title">
         <Reveal className="ed-head">
           <p className="ed-eyebrow">Прайс</p>
           <h2 id="price-title">Услуги и цены</h2>
           <p className="ed-sub">Выберите услугу, дату и свободное время. Без звонков и регистрации.</p>
         </Reveal>
-        <Reveal className="ed-list">
-          {shown.map((s, i) => (
-            <Link key={s.id} className="ed-row" to={s.bookable ? `${base}/zapis?service=${s.id}` : `${base}/uslugi`}>
-              <span className="ed-row-num">{String(i + 1).padStart(2, "0")}</span>
-              <span className="ed-row-main">
-                <span className="ed-row-name">{s.name}</span>
-                <span className="ed-row-meta">
-                  {s.bookable ? formatDuration(s.durationMinutes, s.multiDay) : "Запись по телефону"}
+        <div>
+          <Reveal className="ed-list">
+            {shown.map((s, i) => (
+              <Link key={s.id} className="ed-row" to={s.bookable ? `${base}/zapis?service=${s.id}` : `${base}/uslugi`}>
+                <span className="ed-row-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="ed-row-main">
+                  <span className="ed-row-name">{s.name}</span>
+                  <span className="ed-row-meta">
+                    {s.bookable ? formatDuration(s.durationMinutes, s.multiDay) : "Запись по телефону"}
+                  </span>
                 </span>
-              </span>
-              <span className={`ed-row-price ${priceClass(s.price)}`}>{formatPrice(s.price)}</span>
-              <ArrowUpRight className="ed-row-arrow" size={18} aria-hidden />
+                <span className={`ed-row-price ${priceClass(s.price)}`}>{formatPrice(s.price)}</span>
+                <ArrowUpRight className="ed-row-arrow" size={18} aria-hidden />
+              </Link>
+            ))}
+          </Reveal>
+          {services.length > shown.length && (
+            <Link className="ed-link ed-more" to={`${base}/uslugi`}>
+              Весь прайс <ArrowRight size={16} aria-hidden />
             </Link>
-          ))}
-        </Reveal>
-        {services.length > shown.length && (
-          <Link className="ed-link ed-more" to={`${base}/uslugi`}>
-            Весь прайс <ArrowRight size={16} aria-hidden />
-          </Link>
-        )}
+          )}
+        </div>
       </section>
 
       {studio.about && (
@@ -203,6 +208,11 @@ export function HomeEditorial() {
       </section>
 
       <footer className="ed-footer">
+        <p className="container wordmark" aria-hidden>
+          <span className="fit-type" style={fitVars(studio.shortName, brand.fonts.heading)}>
+            {studio.shortName}
+          </span>
+        </p>
         <div className="container ed-footer-inner">
           <img src={brand.logo} alt="" width={44} height={44} />
           <span>

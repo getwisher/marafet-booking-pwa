@@ -20,14 +20,14 @@ describe("ссылки на отзывы", () => {
   });
 
   it("кнопки: только заданные ссылки, 2ГИС раньше Яндекса", () => {
-    expect(reviewTargets({ reviewLinks: { gis, yandex } }).map((t) => t.label)).toEqual(["2ГИС", "Яндекс Карты"]);
-    expect(reviewTargets({ reviewLinks: { yandex } }).map((t) => t.label)).toEqual(["Яндекс Карты"]);
+    expect(reviewTargets({ plan: "studio", reviewLinks: { gis, yandex } }).map((t) => t.label)).toEqual(["2ГИС", "Яндекс Карты"]);
+    expect(reviewTargets({ plan: "studio", reviewLinks: { yandex } }).map((t) => t.label)).toEqual(["Яндекс Карты"]);
     // даже если в базу записали небезопасную ссылку в обход схемы, кнопки не будет
-    expect(reviewTargets({ reviewLinks: { gis: "javascript:alert(1)" } as never })).toEqual([]);
+    expect(reviewTargets({ plan: "studio", reviewLinks: { gis: "javascript:alert(1)" } as never })).toEqual([]);
   });
 
   it("текст просьбы короткий, со ссылками и без имён", () => {
-    const text = reviewRequestText(base, reviewTargets({ reviewLinks: { gis, yandex } }));
+    const text = reviewRequestText(base, reviewTargets({ plan: "studio", reviewLinks: { gis, yandex } }));
     expect(text).toContain(`«${base.shortName}»`);
     expect(text).toContain(`2ГИС: ${gis}`);
     expect(text).toContain(`Яндекс Карты: ${yandex}`);

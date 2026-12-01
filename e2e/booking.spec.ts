@@ -85,8 +85,9 @@ test("запись: услуга → дата → время → данные �
   await expect(page.getByText("Вы записаны.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Полоса на лобовое" })).toBeVisible();
   await expect(page.getByText(new RegExp(`, ${time}$`)).first()).toBeVisible();
-  await expect(page.getByText("Напомнить за сутки?")).toBeVisible();
-  await expect(page.getByRole("button", { name: /В календарь телефона/ })).toBeVisible();
+  // напоминание через календарь — функция «Студии», у бесплатного тарифа его нет
+  await expect(page.getByText("Напомнить за сутки?")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /В календарь телефона/ })).toHaveCount(0);
   await shot(page, "03-my-booking");
   const count = await page.evaluate(() => JSON.parse(localStorage.getItem("detailing-booking:memory:v1:marafet45")!).bookings.length);
   expect(count).toBe(1);

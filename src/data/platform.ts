@@ -14,3 +14,19 @@ export const PLATFORM = {
   /** сколько хранятся данные записи */
   retentionYears: 3,
 };
+
+/**
+ * Страница сервиса для владельцев студий — на неё ведёт подпись «Запись через Бокс» у бесплатного тарифа.
+ * Пока у страницы нет своего домена, адрес задаётся VITE_BOKS_URL при сборке; без него подпись ведёт в Telegram.
+ */
+export const BOKS_URL = import.meta.env.VITE_BOKS_URL || "https://t.me/makarow_k";
+
+/** Ссылка подписи с меткой студии: в заявках видно, с чьего сайта пришёл владелец */
+export function boksBadgeHref(studioSlug: string): string {
+  if (!BOKS_URL.startsWith("https://") || BOKS_URL.startsWith("https://t.me/")) return BOKS_URL;
+  const u = new URL(BOKS_URL);
+  u.searchParams.set("utm_source", "studio");
+  u.searchParams.set("utm_medium", "badge");
+  u.searchParams.set("utm_campaign", studioSlug);
+  return u.toString();
+}

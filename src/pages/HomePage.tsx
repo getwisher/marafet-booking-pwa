@@ -3,6 +3,7 @@ import { ArrowRight, ChatsCircle, Clock, MapPin, Phone } from "@phosphor-icons/r
 import { describeSchedule } from "@core/assistant.ts";
 import { formatDuration, formatPrice } from "@core/booking.ts";
 import { priceClass } from "../lib/price.ts";
+import { fitVars } from "../lib/brand.ts";
 import { HERO_SMALL_W, HERO_W } from "@core/studioSchema.ts";
 import { PromoSection } from "../components/PromoSection.tsx";
 import { useStudioCtx } from "../components/StudioLayout.tsx";
@@ -34,7 +35,9 @@ export function HomePage() {
           <p className="kicker">
             {studio.city} · {studio.tagline.split(":")[0]}
           </p>
-          <h1>{studio.name}</h1>
+          <h1 className="fit-type" style={fitVars(studio.name, studio.brand.fonts.heading)}>
+            {studio.name}
+          </h1>
           <p className="hero-lead">{studio.description}</p>
           <div className="hero-meta">
             <span>
@@ -232,6 +235,11 @@ export function HomePage() {
       </section>
 
       <footer className="footer">
+        <p className="container wordmark" aria-hidden>
+          <span className="fit-type" style={fitVars(studio.shortName, studio.brand.fonts.heading)}>
+            {studio.shortName}
+          </span>
+        </p>
         <div className="container" style={{ display: "flex", flexWrap: "wrap", gap: 16, justifyContent: "space-between" }}>
           <span>
             © {studio.name}, {studio.city}

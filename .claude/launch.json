@@ -40,6 +40,15 @@
         "--strictPort"
       ],
       "port": 5184
+    },
+    {
+      "name": "smm-agency",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/Kirill/Desktop/design-smm-agency/tools/serve.cjs",
+        "5194"
+      ],
+      "port": 5194
     }
   ]
 }

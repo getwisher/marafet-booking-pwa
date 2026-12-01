@@ -5,7 +5,8 @@ import { activePromos, isPromoActive, promoDaysLeft, promoIssues, promoLeftText,
 import { zonedInstant } from "../supabase/functions/_shared/core/slots.ts";
 import { promoSchema, studioSchema, type Promo } from "../supabase/functions/_shared/core/studioSchema.ts";
 
-const base = studioSchema.parse(marafet);
+// акции — функция тарифа «Студия»; бесплатный тариф проверяется в plan.test.ts
+const base = studioSchema.parse({ ...marafet, plan: "studio" });
 const tz = base.timezone; // Курган, UTC+5
 const promo = (over: Partial<Promo> = {}): Promo =>
   promoSchema.parse({ id: "autumn", title: "Осенний комплекс", serviceIds: ["himchistka"], price: 1250, oldPrice: 2500, endsOn: "2026-10-25", ...over });

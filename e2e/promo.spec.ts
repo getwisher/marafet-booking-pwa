@@ -21,10 +21,12 @@ for (const st of STUDIOS) {
   test(`акции: от создания в кабинете до записи с меткой (${st.slug})`, async ({ page }) => {
     const base = `/s/${st.slug}`;
     await page.goto(`${base}/`);
-    await page.evaluate(() => {
+    await page.evaluate((slug) => {
       localStorage.clear();
       sessionStorage.clear();
-    });
+      // акции — функция тарифа «Студия»; в тестовом режиме тариф задаётся в хранилище браузера
+      localStorage.setItem(`detailing-booking:memory:v1:${slug}`, JSON.stringify({ overrides: { plan: "studio" }, bookings: [], payments: [] }));
+    }, st.slug);
 
     // пока акций нет, блока на главной нет
     await page.goto(`${base}/`);

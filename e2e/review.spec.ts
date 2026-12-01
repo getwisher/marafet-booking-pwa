@@ -24,10 +24,12 @@ for (const st of STUDIOS) {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
     const base = `/s/${st.slug}`;
     await page.goto(`${base}/`);
-    await page.evaluate(() => {
+    await page.evaluate((slug) => {
       localStorage.clear();
       sessionStorage.clear();
-    });
+      // просьбы об отзыве — функция тарифа «Студия»; в тестовом режиме тариф задаётся в хранилище браузера
+      localStorage.setItem(`detailing-booking:memory:v1:${slug}`, JSON.stringify({ overrides: { plan: "studio" }, bookings: [], payments: [] }));
+    }, st.slug);
 
     // клиент записывается
     await page.goto(`${base}/zapis`);

@@ -38,7 +38,7 @@ export interface ChatMessage {
   content: string;
 }
 
-type StudioInfo = Pick<StudioConfig, "name" | "address" | "city" | "contacts" | "schedule" | "timezone" | "booking"> & {
+type StudioInfo = Pick<StudioConfig, "name" | "address" | "city" | "contacts" | "schedule" | "timezone" | "booking" | "plan"> & {
   services: Service[];
   /** действующие и прошедшие акции; помощник называет только действующие */
   promos?: Promo[];
@@ -159,7 +159,7 @@ export const CLIENT_TOOLS = [
 /** Действующие акции для ответа клиенту: без персональных данных, сроки уже в тексте */
 function promoList(studio: StudioInfo, now: Date) {
   const tz = studio.timezone;
-  return activePromos({ promos: studio.promos ?? [], timezone: tz }, now).map((p) => ({
+  return activePromos({ promos: studio.promos ?? [], timezone: tz, plan: studio.plan }, now).map((p) => ({
     id: p.id,
     title: p.title,
     description: p.description,
@@ -249,7 +249,7 @@ export async function answerClientFallback(
   const base = { mode: "fallback" as const, fallbackReason: reason, suggestions: [] as string[] };
 
   if (RX.promo.test(q)) {
-    const promos = activePromos({ promos: studio.promos ?? [], timezone: studio.timezone }, ctx.now);
+    const promos = activePromos({ promos: studio.promos ?? [], timezone: studio.timezone, plan: studio.plan }, ctx.now);
     if (promos.length === 0) {
       return { ...base, text: "Сейчас действующих акций нет. Обычные цены можно посмотреть в прайсе.", actions: contactActions(studio) };
     }

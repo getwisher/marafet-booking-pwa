@@ -9,13 +9,15 @@ export interface StudioRow {
   id: string;
   slug: string;
   status: "sample" | "ready";
+  /** у студий, опубликованных до тарифов, колонка появляется миграцией со значением free */
+  plan?: "free" | "studio";
   published: boolean;
   timezone: string;
   settings: StudioSettings;
 }
 
 /** Всё, что хранится в studios.settings (jsonb). */
-export type StudioSettings = Omit<StudioConfig, "slug" | "status" | "timezone" | "boxes" | "services" | "gallery">;
+export type StudioSettings = Omit<StudioConfig, "slug" | "status" | "plan" | "timezone" | "boxes" | "services" | "gallery">;
 
 export interface ServiceRow {
   id: string;
@@ -99,6 +101,7 @@ export function studioFromRows(studio: StudioRow, services: ServiceRow[], boxes:
     promos: studio.settings.promos ?? [],
     slug: studio.slug,
     status: studio.status,
+    plan: studio.plan ?? "free",
     timezone: studio.timezone,
     boxes: [...boxes].sort(byKeyThenSort).map((b) => ({ id: b.id, name: b.name, active: b.active })),
     services: [...services].sort(byKeyThenSort).map((s) => ({
@@ -118,7 +121,7 @@ export function studioFromRows(studio: StudioRow, services: ServiceRow[], boxes:
 
 export function settingsFromConfig(c: StudioConfig): StudioSettings {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { slug, status, timezone, boxes, services, gallery, ...settings } = c;
+  const { slug, status, plan, timezone, boxes, services, gallery, ...settings } = c;
   return settings;
 }
 

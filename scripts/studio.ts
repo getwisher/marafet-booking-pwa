@@ -85,6 +85,7 @@ async function check(slug: string): Promise<StudioConfig> {
   else if (c.status === "ready") fail("status: ready требует legal (оператор, ИНН, почта) — без них нет политики конфиденциальности");
   else warn("нет legal — в политике конфиденциальности стоят заглушки (для образца допустимо)");
   if (c.status === "sample") warn("status: sample — студия показывается как образец (график/боксы не подтверждены)");
+  ok(c.plan === "free" ? "тариф: бесплатный (до 30 онлайн-записей в месяц, подпись «Запись через Бокс»)" : "тариф: «Студия» (без ограничений)");
   if (issues.length) process.exit(1);
   console.log("Готово: настройки в порядке.");
   return c;
@@ -149,7 +150,7 @@ async function publish(slug: string) {
   let studioId = (existing as { id: string } | null)?.id;
   if (!studioId) {
     const created = await retry("insert studio", async () =>
-      must(await db.from("studios").insert({ slug, status: c.status, published: false, timezone: c.timezone, settings: settingsFromConfig(c) }).select("id").single(), "insert"),
+      must(await db.from("studios").insert({ slug, status: c.status, plan: c.plan, published: false, timezone: c.timezone, settings: settingsFromConfig(c) }).select("id").single(), "insert"),
     );
     studioId = (created as { id: string }).id;
   }
@@ -240,7 +241,7 @@ async function publish(slug: string) {
   const keyToId = new Map((serviceRows as { id: string; key: string }[]).map((r) => [r.key, r.id]));
   withUrls.promos = withUrls.promos.map((p) => ({ ...p, serviceIds: p.serviceIds.map((x) => keyToId.get(x) ?? x) }));
   await retry("settings", async () =>
-    must(await db.from("studios").update({ status: c.status, published: true, timezone: c.timezone, settings: settingsFromConfig(withUrls) }).eq("id", studioId), "studios"),
+    must(await db.from("studios").update({ status: c.status, plan: c.plan, published: true, timezone: c.timezone, settings: settingsFromConfig(withUrls) }).eq("id", studioId), "studios"),
   );
   ok(`услуги ${c.services.length}, боксы ${c.boxes.length}, фото работ ${c.gallery.length}`);
   console.log(`Опубликовано: /s/${slug}/ (${c.status === "sample" ? "как образец" : "проверено"}).

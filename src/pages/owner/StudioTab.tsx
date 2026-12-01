@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { hasFeature } from "@core/plan.ts";
 import { brandContrastIssues, WEEKDAYS, type Box, type StudioEditable, type Weekday } from "@core/studioSchema.ts";
 import { useOwnerMutation } from "../../data/hooks.ts";
 import { api } from "../../data/index.ts";
 import { useStudioCtx } from "../../components/StudioLayout.tsx";
 import { Field } from "../../components/ui.tsx";
+import { StudioOnly } from "./StudioOnly.tsx";
 
 const DAY: Record<Weekday, string> = { mon: "Пн", tue: "Вт", wed: "Ср", thu: "Чт", fri: "Пт", sat: "Сб", sun: "Вс" };
 const COLOR_LABEL: Record<string, string> = {
@@ -90,22 +92,26 @@ export function StudioTab() {
         </Field>
       </section>
 
-      <section className="card form-grid">
-        <h2 style={{ fontSize: 20 }}>Отзывы после визита</h2>
-        <p className="small muted" style={{ margin: 0 }}>
-          Ссылки на карточку студии в 2ГИС и на Яндекс Картах (страница, где клиент пишет отзыв). Они появятся у клиента на странице «Моя запись» после визита, а у выполненной записи в кабинете
-          будет кнопка «Попросить отзыв».
-        </p>
-        <Field id="st-gis" label="Ссылка на отзыв в 2ГИС" error={reviewErr.gis}>
-          <input id="st-gis" inputMode="url" placeholder="https://2gis.ru/…" value={d.reviewLinks?.gis ?? ""} onChange={(e) => setReview("gis", e.target.value)} />
-        </Field>
-        <Field id="st-yandex" label="Ссылка на отзыв на Яндекс Картах" error={reviewErr.yandex}>
-          <input id="st-yandex" inputMode="url" placeholder="https://yandex.ru/maps/…" value={d.reviewLinks?.yandex ?? ""} onChange={(e) => setReview("yandex", e.target.value)} />
-        </Field>
-        {!d.reviewLinks?.gis && !d.reviewLinks?.yandex && (
-          <p className="small muted review-links-empty">Пока ссылок нет, клиенты не видят блок «Как прошёл визит?». Хватит одной из двух.</p>
-        )}
-      </section>
+      {hasFeature(studio.plan, "reviews") ? (
+        <section className="card form-grid">
+          <h2 style={{ fontSize: 20 }}>Отзывы после визита</h2>
+          <p className="small muted" style={{ margin: 0 }}>
+            Ссылки на карточку студии в 2ГИС и на Яндекс Картах (страница, где клиент пишет отзыв). Они появятся у клиента на странице «Моя запись» после визита, а у выполненной записи в кабинете
+            будет кнопка «Попросить отзыв».
+          </p>
+          <Field id="st-gis" label="Ссылка на отзыв в 2ГИС" error={reviewErr.gis}>
+            <input id="st-gis" inputMode="url" placeholder="https://2gis.ru/…" value={d.reviewLinks?.gis ?? ""} onChange={(e) => setReview("gis", e.target.value)} />
+          </Field>
+          <Field id="st-yandex" label="Ссылка на отзыв на Яндекс Картах" error={reviewErr.yandex}>
+            <input id="st-yandex" inputMode="url" placeholder="https://yandex.ru/maps/…" value={d.reviewLinks?.yandex ?? ""} onChange={(e) => setReview("yandex", e.target.value)} />
+          </Field>
+          {!d.reviewLinks?.gis && !d.reviewLinks?.yandex && (
+            <p className="small muted review-links-empty">Пока ссылок нет, клиенты не видят блок «Как прошёл визит?». Хватит одной из двух.</p>
+          )}
+        </section>
+      ) : (
+        <StudioOnly feature="reviews" />
+      )}
 
       <section className="card form-grid">
         <h2 style={{ fontSize: 20 }}>Реквизиты для политики конфиденциальности</h2>

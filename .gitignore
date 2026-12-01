@@ -11,3 +11,6 @@ supabase/.branches/
 .vite/
 dev-dist/
 supabase/functions/**/deno.lock
+
+# коммерция и базы лидов — не публикуем
+sales/

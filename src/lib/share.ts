@@ -22,7 +22,7 @@ export function studioRoot(origin: string, slug: string): string {
 }
 
 /** Ссылки: главная, запись и каждая действующая акция */
-export function shareLinks(studio: Pick<StudioConfig, "slug" | "promos" | "timezone" | "shortName">, origin: string, now: Date): ShareLink[] {
+export function shareLinks(studio: Pick<StudioConfig, "slug" | "promos" | "timezone" | "plan" | "shortName">, origin: string, now: Date): ShareLink[] {
   const root = studioRoot(origin, studio.slug);
   return [
     { id: "home", label: "Главная страница", url: `${root}/`, qr: false, caption: studio.shortName },

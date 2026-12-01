@@ -75,3 +75,15 @@ export function applyDocumentBrand(brand: Brand, title: string) {
   meta.content = brand.colors.bg;
   document.title = title;
 }
+
+/** Средняя ширина знака (в em) у вшитых шрифтов; для неизвестного — с запасом, как у широкого Manrope. */
+const GLYPH_EM: Record<string, number> = { Oswald: 0.56, "Playfair Display": 0.46 };
+
+/**
+ * Название «на всю ширину» без скриптов: CSS делит ширину контейнера (100cqi) на число знаков в строке × ширину знака
+ * (app.css .fit-type). Длинное название (больше 16 знаков) рассчитано на две строки, короткое — на одну.
+ */
+export function fitVars(text: string, font: string): CSSProperties {
+  const len = [...text].length;
+  return { "--fit-len": len > 16 ? Math.ceil(len * 0.58) : len, "--fit-k": GLYPH_EM[font] ?? 0.7 } as CSSProperties;
+}
