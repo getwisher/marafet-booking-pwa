@@ -1,5 +1,11 @@
 # Онлайн-запись для детейлинг-студий (PWA)
 
+![React](https://img.shields.io/badge/React-149ECA?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
+![Playwright](https://img.shields.io/badge/e2e-Playwright-2EAD33?logo=playwright&logoColor=white)
+
 Ссылка вида `/s/<студия>/`: клиент записывается без регистрации, владелец ведёт записи в кабинете `/s/<студия>/kabinet`.
 ТЗ — `SPEC.md`. Первая студия — МАРАФЕТ_45 (`tenants/marafet45/`, статус «образец»).
 
